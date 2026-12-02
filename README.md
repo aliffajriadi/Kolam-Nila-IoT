@@ -41,6 +41,10 @@ Web panel: buka **http://localhost:4000** lalu login dengan `ADMIN_USERNAME`/`AD
 Panel disajikan oleh server yang sama (`apps/server/public/`), memakai REST API + SSE di atas.
 `docs/panel-kolam-nila.html` tetap sebagai desain statis (data dummy).
 
+Di panel → **Pengaturan**: koneksi broker MQTT bisa diubah langsung (tersimpan di database, menimpa `.env`,
+tanpa restart), dan ada dokumentasi untuk ESP32 (host broker, topik, payload, perintah/ack, contoh kode Arduino)
+plus daftar REST API.
+
 Opsi simulator (setelah `pnpm sim`):
 
 | Opsi | Arti |

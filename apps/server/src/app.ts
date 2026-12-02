@@ -14,7 +14,7 @@ import { env } from './env.ts';
 import { HttpError } from './errors.ts';
 import { log } from './log.ts';
 import { bucketAvg } from './metrics.ts';
-import { getMqtt } from './mqtt.ts';
+import { applyMqttConfig, getMqtt, getMqttConfig } from './mqtt.ts';
 import { bus, devices, loadThresholds, logActivity, paramStatus } from './state.ts';
 import {
   currentMqttTest,
@@ -309,6 +309,36 @@ export async function buildApp() {
     const id = deviceId(req);
     const { testId } = z.object({ testId: z.coerce.number().int() }).parse(req.params);
     return { data: await responseSeries(id, testId) };
+  });
+
+  // ---------- Konfigurasi MQTT (diubah dari web panel) ----------
+  const publicConfig = () => {
+    const { password, ...c } = getMqttConfig();
+    return { ...c, hasPassword: !!password, connected: !!getMqtt()?.connected, deviceIds: env.DEVICE_IDS };
+  };
+  app.get('/api/mqtt/config', async () => ({ data: publicConfig() }));
+  app.put('/api/mqtt/config', async (req) => {
+    const body = z
+      .object({
+        url: z.string().regex(/^(mqtts?|wss?):\/\/[^\s/]+/, 'URL harus diawali mqtt://, mqtts://, ws://, atau wss://'),
+        username: z.string().max(100).optional(),
+        password: z.string().max(200).optional(), // kosong/tidak dikirim = pakai password lama
+        clearPassword: z.boolean().optional(),
+        clientId: z.string().min(1).max(64),
+        espHost: z.string().max(200).optional(),
+      })
+      .parse(req.body);
+    const prev = getMqttConfig();
+    const password = body.clearPassword ? undefined : body.password || prev.password;
+    const result = await applyMqttConfig({
+      url: body.url,
+      username: body.username || undefined,
+      password,
+      clientId: body.clientId,
+      espHost: body.espHost || undefined,
+    });
+    await logActivity('user', 'mqtt_config_updated', `Broker ${body.url} (user ${body.username || '-'}): ${result.connected ? 'terhubung' : `gagal — ${result.error}`}`, { actor: req.user.sub });
+    return { data: { ...publicConfig(), ...result } };
   });
 
   // ---------- Lain-lain ----------

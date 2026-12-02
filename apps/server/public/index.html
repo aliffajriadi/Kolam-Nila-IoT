@@ -204,6 +204,12 @@ td.r,th.r{text-align:right}
 .login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:20;padding:16px}
 .login[hidden]{display:none}
 .login form{width:min(360px,100%)}
+.code{background:#0E2A26;color:#CFE2DC;border-radius:var(--r-sm);padding:12px 14px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:auto;white-space:pre;margin:8px 0 0}
+code{font:12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#EEF3F1;padding:1px 5px;border-radius:4px}
+.doc h3{font-family:var(--display);font-size:15px;margin:22px 0 6px}
+.doc h3:first-of-type{margin-top:6px}
+.doc p{margin:6px 0;font-size:14px}
+.doc td{white-space:normal;vertical-align:top}
 .linkbtn{all:unset;cursor:pointer;color:#7FD3C3;text-decoration:underline;font-size:12.5px}
 .linkbtn:focus-visible{outline:2px solid #7FD3C3}
 
@@ -570,7 +576,7 @@ td.r,th.r{text-align:right}
 
 <!-- ================= PENGATURAN ================= -->
 <section class="page" id="page-pengaturan" aria-labelledby="t-pengaturan">
-  <div class="topbar"><div><h1 id="t-pengaturan">Pengaturan</h1><p>Batas status, koneksi, dan notifikasi</p></div></div>
+  <div class="topbar"><div><h1 id="t-pengaturan">Pengaturan</h1><p>Batas status, koneksi MQTT, dokumentasi untuk ESP32, dan notifikasi</p></div></div>
   <div class="panel">
     <h2>Batas status</h2>
     <p class="sub">Menentukan warna aman, waspada, dan bahaya di semua halaman. Batas aman diubah di halaman Kontrol.</p>
@@ -582,14 +588,27 @@ td.r,th.r{text-align:right}
   <div class="grid g2" style="margin-top:16px">
     <div class="panel">
       <h2>Koneksi MQTT</h2>
-      <dl class="kv" style="margin-top:10px">
-        <dt>Broker</dt><dd>Mosquitto</dd>
-        <dt>Server ke broker</dt><dd id="mqttSt">—</dd>
-        <dt>Database</dt><dd id="dbSt">—</dd>
-        <dt>Topik dasar</dt><dd id="topicBase">kolam/01/#</dd>
-        <dt>QoS data / perintah</dt><dd>0 / 1</dd>
-        <dt>Data realtime ke panel</dt><dd>Server-Sent Events</dd>
-      </dl>
+      <p class="sub">Broker yang dipakai server. Tersimpan di database dan langsung dipakai tanpa restart.</p>
+      <form id="mqttForm">
+        <div class="row">
+          <div class="field" style="min-width:220px"><label for="mqUrl">URL broker (dari server)</label><input class="input" id="mqUrl" placeholder="mqtt://localhost:1883" required></div>
+          <div class="field"><label for="mqClient">Client ID server</label><input class="input" id="mqClient" required></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="field"><label for="mqUser">Username</label><input class="input" id="mqUser" autocomplete="off"></div>
+          <div class="field"><label for="mqPass">Password</label><input class="input" id="mqPass" type="password" autocomplete="new-password"></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="field"><label for="mqEsp">Alamat broker untuk ESP32 (host:port)</label><input class="input" id="mqEsp" placeholder="contoh 203.0.113.10:1883"></div>
+        </div>
+        <dl class="kv" style="margin-top:14px">
+          <dt>Server ke broker</dt><dd id="mqttSt">—</dd>
+          <dt>Database</dt><dd id="dbSt">—</dd>
+          <dt>Topik dasar</dt><dd id="topicBase">kolam/01/#</dd>
+        </dl>
+        <p class="note warn" id="mqErr" hidden></p>
+        <div class="row" style="margin-top:14px"><button class="btn" type="submit" id="mqSave">Simpan &amp; sambungkan</button></div>
+      </form>
     </div>
     <div class="panel">
       <h2>Notifikasi Telegram</h2>
@@ -600,6 +619,90 @@ td.r,th.r{text-align:right}
       <div class="override"><span>Ringkasan harian pukul 07.00</span><label class="switch"><input type="checkbox" disabled aria-label="Ringkasan harian"><span></span></label></div>
       <div class="field" style="margin-top:10px"><label for="chatId">Chat ID</label><input class="input" id="chatId" value="" disabled></div>
     </div>
+  </div>
+
+  <div class="panel doc" style="margin-top:16px" id="docs">
+    <div class="panel-head">
+      <div><h2>Dokumentasi untuk ESP32</h2><p class="sub">Ke mana ESP32 harus connect, publish, dan subscribe. Nilai di bawah mengikuti konfigurasi di atas.</p></div>
+    </div>
+
+    <h3>1. Koneksi</h3>
+    <div class="table-wrap"><table>
+      <tbody>
+        <tr><td>Host / port broker</td><td><code data-doc="host">—</code> port <code data-doc="port">1883</code> (MQTT TCP)</td></tr>
+        <tr><td>Client ID</td><td><code>esp32-kolam<span data-doc="dev">01</span></code> (tetap, jangan acak)</td></tr>
+        <tr><td>Username / password</td><td><code>esp-kolam<span data-doc="dev">01</span></code> / password akun ESP di Mosquitto</td></tr>
+        <tr><td>Last Will</td><td>topic <code>kolam/<span data-doc="dev">01</span>/status</code>, QoS 1, retain, payload <code>{"online":false}</code></td></tr>
+        <tr><td>Keep alive</td><td>15–30 detik. Server menganggap offline jika 15 detik tanpa pesan.</td></tr>
+        <tr><td>Waktu</td><td>Sinkron NTP. <code>ts</code> = epoch <b>milidetik</b>.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>2. Topik</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Topik</th><th>ESP32</th><th>QoS</th><th>Retain</th><th>Kapan</th></tr></thead>
+      <tbody>
+        <tr><td><code>kolam/<span data-doc="dev">01</span>/sensor</code></td><td>publish</td><td>0</td><td>tidak</td><td>tiap 2 detik</td></tr>
+        <tr><td><code>kolam/<span data-doc="dev">01</span>/kontrol</code></td><td>publish</td><td>0</td><td>tidak</td><td>tiap 2 detik</td></tr>
+        <tr><td><code>kolam/<span data-doc="dev">01</span>/aktuator</code></td><td>publish</td><td>0</td><td>tidak</td><td>saat berubah + tiap 10 detik</td></tr>
+        <tr><td><code>kolam/<span data-doc="dev">01</span>/status</code></td><td>publish</td><td>1</td><td><b>ya</b></td><td>saat connect + tiap 30 detik (juga Last Will)</td></tr>
+        <tr><td><code>kolam/<span data-doc="dev">01</span>/cmd</code></td><td><b>subscribe</b></td><td>1</td><td>tidak</td><td>perintah dari server</td></tr>
+        <tr><td><code>kolam/<span data-doc="dev">01</span>/ack</code></td><td>publish</td><td>1</td><td>tidak</td><td>balasan setiap perintah, maks. 5 detik</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>seq</code> = nomor urut per topik, naik terus, kembali ke 0 setelah reboot. Dipakai untuk menghitung packet loss.</p>
+
+    <h3>3. Payload yang dikirim ESP32</h3>
+    <p><b>sensor</b> — nilai boleh <code>null</code> jika sensor error</p>
+    <div class="code">{ "seq": 1532, "ts": 1764688800123, "ph": 7.42, "suhu": 28.1, "do": 5.62 }</div>
+    <p><b>aktuator</b> — <code>aerator</code> = duty PWM 0–100, lainnya 0/1</p>
+    <div class="code">{ "seq": 210, "ts": 1764688800123, "aerator": 46, "heater": 0, "pompa_buang": 0, "pompa_isi": 0 }</div>
+    <p><b>kontrol</b> — satu entri per parameter; <code>mode</code>: auto | manual, <code>metode</code>: fuzzy-pid | pid, <code>u</code> 0–100</p>
+    <div class="code">{
+  "seq": 1532, "ts": 1764688800123, "mode": "auto", "metode": "fuzzy-pid",
+  "loops": [
+    { "param": "ph",   "sp": 7.5, "pv": 7.42, "e": 0.08,  "de": -0.01, "kp": 2.43, "ki": 0.08, "kd": 0.61, "u": 35.2 },
+    { "param": "suhu", "sp": 28,  "pv": 28.1, "e": -0.1,  "de": 0.02,  "kp": 4.10, "ki": 0.02, "kd": 1.20, "u": 0 },
+    { "param": "do",   "sp": 5,   "pv": 5.62, "e": -0.62, "de": 0.03,  "kp": 3.50, "ki": 0.12, "kd": 0.42, "u": 46 }
+  ]
+}</div>
+    <p><b>status</b> (retain)</p>
+    <div class="code">{ "online": true, "ts": 1764688800123, "fw": "1.0.0", "ip": "192.168.1.42", "rssi": -58, "uptime_s": 12345, "heap": 182000 }</div>
+
+    <h3>4. Perintah dari server (<code>cmd</code>) dan balasan (<code>ack</code>)</h3>
+    <div class="code">{ "id": "c8f4…uuid", "ts": 1764688800123, "type": "set_mode", "data": { "mode": "manual" } }</div>
+    <div class="table-wrap" style="margin-top:8px"><table>
+      <thead><tr><th>type</th><th>data</th><th>Keterangan</th></tr></thead>
+      <tbody>
+        <tr><td><code>set_mode</code></td><td><code>{"mode":"auto"|"manual"}</code></td><td></td></tr>
+        <tr><td><code>set_metode</code></td><td><code>{"metode":"fuzzy-pid"|"pid"}</code></td><td></td></tr>
+        <tr><td><code>set_setpoint</code></td><td><code>{"param":"ph"|"suhu"|"do","sp":7.5}</code></td><td></td></tr>
+        <tr><td><code>set_gain</code></td><td><code>{"param":"suhu","kp":4.1,"ki":0.02,"kd":1.2}</code></td><td>gain awal</td></tr>
+        <tr><td><code>override</code></td><td><code>{"aktuator":"heater","value":1}</code></td><td>hanya saat mode manual; aerator 0–100, lainnya 0/1. Tolak jika mode auto.</td></tr>
+        <tr><td><code>test_aktuator</code></td><td><code>{"aktuator":"aerator","duration_s":5}</code></td><td>nyalakan sementara</td></tr>
+        <tr><td><code>reboot</code></td><td><code>{}</code></td><td>balas ack dulu, baru restart</td></tr>
+      </tbody>
+    </table></div>
+    <p>Balas <b>setiap</b> perintah ke <code>kolam/<span data-doc="dev">01</span>/ack</code> dengan <code>id</code> yang sama:</p>
+    <div class="code">{ "id": "c8f4…uuid", "ok": true, "msg": "", "ts": 1764688800300 }
+{ "id": "c8f4…uuid", "ok": false, "msg": "override hanya diterima saat mode manual", "ts": 1764688800300 }</div>
+
+    <h3>5. Contoh kode ESP32 (Arduino, PubSubClient + ArduinoJson)</h3>
+    <div class="code" id="docCode"></div>
+    <p class="note">PubSubClient hanya bisa publish QoS 0 (subscribe QoS 1 tetap bisa). Server tetap menerima <code>status</code>/<code>ack</code> QoS 0; untuk QoS 1 penuh pakai library seperti AsyncMqttClient.</p>
+
+    <h3>6. Mengetes tanpa ESP32</h3>
+    <div class="code" id="docTest"></div>
+  </div>
+
+  <div class="panel doc" style="margin-top:16px">
+    <h2>REST API</h2>
+    <p class="sub">Untuk frontend lain atau pengujian manual. Semua endpoint wajib login kecuali health dan login. Respons sukses <code>{ data }</code>, error <code>{ error: { code, message } }</code>.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Metode</th><th>Endpoint</th><th>Fungsi</th></tr></thead>
+      <tbody id="apiBody"></tbody>
+    </table></div>
+    <p>Login: <code>POST /api/auth/login</code> body <code>{"username","password"}</code> → token. Kirim sebagai header <code>Authorization: Bearer &lt;token&gt;</code> atau cookie (otomatis di browser). Waktu <code>from</code>/<code>to</code> dalam ISO 8601, default 30 menit terakhir.</p>
   </div>
 </section>
 

@@ -166,3 +166,10 @@ model User {
   passwordHash String
   createdAt    DateTime @default(now())
 }
+
+// Konfigurasi yang bisa diubah dari web panel (mis. key "mqtt" → JSON koneksi broker)
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

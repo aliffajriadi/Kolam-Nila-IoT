@@ -528,6 +528,7 @@ $("rebootBtn").addEventListener("click", () => { if (confirm("Mulai ulang ESP32 
 /* ===================== LOG ===================== */
 const SRC = { device: "ESP32", broker: "Broker", system: "Sistem" };
 const EVT = {
+  mqtt_config_updated: "Ubah koneksi MQTT",
   command: "Kirim perintah", command_rejected: "Perintah ditolak", command_timeout: "Perintah tidak dibalas",
   device_online: "ESP32 terhubung", device_offline: "ESP32 terputus", mqtt_connected: "Server terhubung ke broker", mqtt_disconnected: "Server terputus dari broker",
   invalid_payload: "Payload tidak valid", param_aman: "Parameter aman", param_waspada: "Parameter waspada", param_bahaya: "Parameter bahaya", sensor_error: "Sensor error",
@@ -561,6 +562,185 @@ async function loadHealth() {
   $("mqttSt").textContent = data.mqtt === "connected" ? "Terhubung" : "Terputus";
   $("dbSt").textContent = data.db === "ok" ? "OK" : "Error";
   $("sideMqtt").textContent = data.mqtt === "connected" ? "Broker terhubung" : "Broker terputus";
+}
+
+/* ===================== KONFIGURASI MQTT & DOKUMENTASI ===================== */
+let mqttConf = null;
+function espBroker() {
+  const raw = (mqttConf?.espHost || `${location.hostname}:1883`).replace(/^\w+:\/\//, "");
+  const [host, port] = raw.split(":");
+  return { host, port: port || "1883" };
+}
+async function loadMqttConfig() {
+  mqttConf = (await api("/mqtt/config")).data;
+  $("mqUrl").value = mqttConf.url;
+  $("mqClient").value = mqttConf.clientId;
+  $("mqUser").value = mqttConf.username ?? "";
+  $("mqPass").value = "";
+  $("mqPass").placeholder = mqttConf.hasPassword ? "•••••• (kosongkan = tidak diubah)" : "tanpa password";
+  $("mqEsp").value = mqttConf.espHost ?? "";
+  $("mqEsp").placeholder = `${location.hostname}:1883`;
+  renderDocs();
+}
+$("mqttForm").addEventListener("submit", safe(async (e) => {
+  e.preventDefault();
+  $("mqErr").hidden = true;
+  const btn = $("mqSave");
+  btn.disabled = true; btn.textContent = "Menyambungkan…";
+  try {
+    const body = { url: $("mqUrl").value.trim(), clientId: $("mqClient").value.trim(), username: $("mqUser").value.trim(), espHost: $("mqEsp").value.trim() };
+    if ($("mqPass").value) body.password = $("mqPass").value;
+    const { data } = await api("/mqtt/config", { method: "PUT", body });
+    if (data.connected) toast("Tersimpan. Server terhubung ke broker.");
+    else { $("mqErr").textContent = `Tersimpan, tapi belum terhubung: ${data.error}. Server akan terus mencoba menyambung.`; $("mqErr").hidden = false; }
+    await Promise.all([loadMqttConfig(), loadHealth()]);
+  } finally { btn.disabled = false; btn.textContent = "Simpan & sambungkan"; }
+}));
+
+const API_DOCS = [
+  ["GET", "/api/health", "Status database, koneksi MQTT, uptime (tanpa login)"],
+  ["POST", "/api/auth/login", "Login → token + cookie"],
+  ["POST", "/api/auth/logout", "Hapus cookie login"],
+  ["GET", "/api/auth/me", "User yang sedang login"],
+  ["GET", "/api/devices/:id/latest", "Data terakhir: sensor, aktuator, kontrol, status, online, status parameter"],
+  ["GET", "/api/devices/:id/stream", "Server-Sent Events: sensor, aktuator, kontrol, status, ack, event"],
+  ["GET", "/api/devices/:id/events?limit=20", "Kejadian terbaru device"],
+  ["GET", "/api/devices/:id/sensor?from&to&interval=raw|1m|5m|1h", "Riwayat sensor"],
+  ["GET", "/api/devices/:id/aktuator?from&to", "Riwayat aktuator"],
+  ["GET", "/api/devices/:id/kontrol?param&from&to&interval", "Riwayat kontrol (sp, pv, e, Δe, gain, u)"],
+  ["GET", "/api/devices/:id/export.csv?type=sensor|aktuator|kontrol&from&to", "Unduh CSV"],
+  ["POST", "/api/devices/:id/commands", "Kirim perintah { type, data } → status pending, lalu ok/rejected/timeout"],
+  ["GET", "/api/devices/:id/commands?limit=20", "Riwayat perintah"],
+  ["GET", "/api/devices/:id/settings", "Mode/metode terakhir + setpoint & gain tersimpan"],
+  ["GET", "/api/thresholds", "Batas aman/waspada"],
+  ["PUT", "/api/thresholds/:param", "Ubah batas { safeMin, safeMax, warnMin, warnMax }"],
+  ["GET", "/api/mqtt/config", "Konfigurasi broker (tanpa password)"],
+  ["PUT", "/api/mqtt/config", "Ubah broker { url, clientId, username, password?, espHost } dan sambung ulang"],
+  ["POST", "/api/devices/:id/tests/mqtt/start", "Mulai uji MQTT { location }"],
+  ["POST", "/api/devices/:id/tests/mqtt/stop", "Selesai uji MQTT, simpan hasil"],
+  ["GET", "/api/devices/:id/tests/mqtt/current", "Hasil uji MQTT yang sedang berjalan"],
+  ["GET", "/api/devices/:id/tests/mqtt", "Riwayat uji MQTT"],
+  ["POST", "/api/devices/:id/tests/response/start", "Mulai uji respon { param, metode, sp, band }"],
+  ["POST", "/api/devices/:id/tests/response/stop", "Selesai uji respon, hitung overshoot/settling/SSE"],
+  ["GET", "/api/devices/:id/tests/response?param&metode", "Riwayat uji respon"],
+  ["GET", "/api/devices/:id/tests/response/:testId/series", "Data pv & sp untuk grafik"],
+  ["GET", "/api/activity?limit&before", "Log aktivitas (paginasi kursor)"],
+];
+function renderDocs() {
+  const { host, port } = espBroker();
+  document.querySelectorAll("[data-doc=host]").forEach((el) => { el.textContent = host; });
+  document.querySelectorAll("[data-doc=port]").forEach((el) => { el.textContent = port; });
+  document.querySelectorAll("[data-doc=dev]").forEach((el) => { el.textContent = DEV; });
+  const t = (k) => `kolam/${DEV}/${k}`;
+  $("docCode").textContent = `#include <WiFi.h>
+#include <PubSubClient.h>
+#include <ArduinoJson.h>
+#include <sys/time.h>
+
+const char* MQTT_HOST = "${host}";
+const int   MQTT_PORT = ${port};
+const char* MQTT_USER = "esp-kolam${DEV}";
+const char* MQTT_PASS = "********";      // password akun ESP di broker
+
+WiFiClient net;
+PubSubClient mqtt(net);
+uint32_t seqSensor = 0, seqKontrol = 0, seqAktuator = 0;
+bool modeManual = false;
+
+uint64_t nowMs() {                       // epoch ms dari NTP
+  struct timeval tv; gettimeofday(&tv, nullptr);
+  return (uint64_t)tv.tv_sec * 1000 + tv.tv_usec / 1000;
+}
+
+void publishJson(const char* topic, JsonDocument& doc, bool retain = false) {
+  char buf[512];
+  size_t n = serializeJson(doc, buf);
+  mqtt.publish(topic, (const uint8_t*)buf, n, retain);
+}
+
+void publishStatus() {
+  JsonDocument d;
+  d["online"] = true; d["ts"] = nowMs(); d["fw"] = "1.0.0";
+  d["ip"] = WiFi.localIP().toString(); d["rssi"] = WiFi.RSSI();
+  d["uptime_s"] = millis() / 1000; d["heap"] = ESP.getFreeHeap();
+  publishJson("${t("status")}", d, true);           // retain
+}
+
+void onCmd(char* topic, byte* payload, unsigned int len) {
+  JsonDocument cmd;
+  bool ok = true; String msg = "";
+  if (deserializeJson(cmd, payload, len)) return;
+  String type = cmd["type"] | "";
+  JsonObject data = cmd["data"];
+  if (type == "set_mode") { modeManual = String(data["mode"] | "") == "manual"; }
+  else if (type == "set_metode") { /* metode = data["metode"] */ }
+  else if (type == "set_setpoint") { /* sp[data["param"]] = data["sp"] */ }
+  else if (type == "set_gain") { /* kp/ki/kd awal untuk data["param"] */ }
+  else if (type == "override") {
+    if (!modeManual) { ok = false; msg = "override hanya diterima saat mode manual"; }
+    else { /* set aktuator data["aktuator"] = data["value"] */ }
+  }
+  else if (type == "test_aktuator") { /* nyalakan data["aktuator"] selama data["duration_s"] */ }
+  else if (type == "reboot") { /* tandai, restart setelah ack terkirim */ }
+  else { ok = false; msg = "type tidak dikenal"; }
+
+  JsonDocument ack;
+  ack["id"] = cmd["id"]; ack["ok"] = ok; ack["msg"] = msg; ack["ts"] = nowMs();
+  publishJson("${t("ack")}", ack);
+}
+
+void connectMqtt() {
+  while (!mqtt.connected()) {
+    // Last Will: broker mengirim {"online":false} (retain) jika ESP mati mendadak
+    if (mqtt.connect("esp32-kolam${DEV}", MQTT_USER, MQTT_PASS,
+                     "${t("status")}", 1, true, "{\\"online\\":false}")) {
+      mqtt.subscribe("${t("cmd")}", 1);
+      publishStatus();
+    } else {
+      delay(2000);
+    }
+  }
+}
+
+void setup() {
+  WiFi.begin("SSID", "PASSWORD");
+  while (WiFi.status() != WL_CONNECTED) delay(500);
+  configTime(7 * 3600, 0, "pool.ntp.org");   // WIB
+  mqtt.setServer(MQTT_HOST, MQTT_PORT);
+  mqtt.setBufferSize(1024);                  // payload kontrol ±400 byte
+  mqtt.setKeepAlive(15);
+  mqtt.setCallback(onCmd);
+}
+
+uint32_t t2 = 0, t10 = 0, t30 = 0;
+void loop() {
+  connectMqtt();
+  mqtt.loop();
+  if (millis() - t2 >= 2000) {
+    t2 = millis();
+    JsonDocument s;
+    s["seq"] = seqSensor++; s["ts"] = nowMs();
+    s["ph"] = 7.42; s["suhu"] = 28.1; s["do"] = 5.62;   // ganti dengan bacaan sensor (null bila error)
+    publishJson("${t("sensor")}", s);
+    // ... publish ${t("kontrol")} (seqKontrol++) dengan isi loops[] hasil Fuzzy-PID
+  }
+  if (millis() - t10 >= 10000) {
+    t10 = millis();
+    // ... publish ${t("aktuator")} (seqAktuator++), juga langsung saat ada aktuator berubah
+  }
+  if (millis() - t30 >= 30000) { t30 = millis(); publishStatus(); }
+}`;
+  $("docTest").textContent = `# lihat semua data dari ESP32
+mosquitto_sub -h ${host} -p ${port} -u <user> -P '<pass>' -t 'kolam/${DEV}/#' -v
+
+# kirim data sensor palsu
+mosquitto_pub -h ${host} -p ${port} -u esp-kolam${DEV} -P '<pass>' -t ${t("sensor")} \\
+  -m "{\\"seq\\":1,\\"ts\\":$(date +%s%3N),\\"ph\\":7.4,\\"suhu\\":28.1,\\"do\\":5.6}"
+
+# balas perintah (ambil id dari ${t("cmd")})
+mosquitto_pub -h ${host} -p ${port} -u esp-kolam${DEV} -P '<pass>' -t ${t("ack")} -q 1 \\
+  -m "{\\"id\\":\\"<id>\\",\\"ok\\":true,\\"msg\\":\\"\\",\\"ts\\":$(date +%s%3N)}"`;
+  $("apiBody").innerHTML = API_DOCS.map(([m, path, d]) => `<tr><td><code>${m}</code></td><td><code>${esc(path)}</code></td><td>${esc(d)}</td></tr>`).join("");
 }
 
 /* ===================== LOAD AWAL ===================== */
@@ -622,7 +802,7 @@ async function boot() {
   const d0 = new Date();
   $("fTo").value = toLocalInput(d0);
   $("fFrom").value = toLocalInput(new Date(d0 - 864e5));
-  await Promise.all([loadHist(), loadMqtt(), loadResp(), loadLog(), loadHealth()]);
+  await Promise.all([loadHist(), loadMqtt(), loadResp(), loadLog(), loadHealth(), loadMqttConfig()]);
 }
 
 /* ===================== LOGIN ===================== */

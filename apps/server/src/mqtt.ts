@@ -21,37 +21,89 @@ import { onSensorForTest } from './testing.ts';
 let client: MqttClient | null = null;
 export const getMqtt = () => client;
 
-export function startMqtt() {
-  client = mqtt.connect(env.MQTT_URL, {
-    clientId: env.MQTT_CLIENT_ID,
+export interface MqttConfig {
+  url: string;
+  username?: string;
+  password?: string;
+  clientId: string;
+  espHost?: string; // alamat broker yang dipakai ESP32 (hanya untuk dokumentasi di panel)
+}
+let config: MqttConfig;
+export const getMqttConfig = () => config;
+
+/** Konfigurasi dari .env, ditimpa nilai yang disimpan dari web panel (tabel AppSetting key "mqtt"). */
+export async function loadMqttConfig() {
+  const row = await prisma.appSetting.findUnique({ where: { key: 'mqtt' } });
+  config = {
+    url: env.MQTT_URL,
     username: env.MQTT_USERNAME || undefined,
     password: env.MQTT_PASSWORD || undefined,
+    clientId: env.MQTT_CLIENT_ID,
+    ...(row ? (JSON.parse(row.value) as Partial<MqttConfig>) : {}),
+  };
+}
+
+export function startMqtt() {
+  connect();
+  setInterval(checkOffline, 1000).unref();
+  setInterval(flush, 2000).unref();
+}
+
+function connect() {
+  const c = mqtt.connect(config.url, {
+    clientId: config.clientId,
+    username: config.username || undefined,
+    password: config.password || undefined,
     clean: false,
     reconnectPeriod: 2000,
+    connectTimeout: 5000,
   });
+  client = c;
   let wasConnected = false;
-  client.on('connect', () => {
+  c.on('connect', () => {
     wasConnected = true;
-    log.info({ url: env.MQTT_URL }, 'MQTT terhubung');
-    logActivity('broker', 'mqtt_connected', `Server terhubung ke ${env.MQTT_URL}`);
-    client!.subscribe(SERVER_SUBSCRIPTIONS, { qos: 1 }, (err) => {
+    log.info({ url: config.url }, 'MQTT terhubung');
+    logActivity('broker', 'mqtt_connected', `Server terhubung ke ${config.url}`);
+    c.subscribe(SERVER_SUBSCRIPTIONS, { qos: 1 }, (err) => {
       if (err) log.error({ err }, 'MQTT subscribe gagal');
     });
   });
-  client.on('close', () => {
+  c.on('close', () => {
     if (!wasConnected) return; // jangan spam log saat broker memang belum ada
     wasConnected = false;
     log.warn('MQTT terputus');
     logActivity('broker', 'mqtt_disconnected', 'Koneksi server ke broker terputus');
   });
-  client.on('error', (err) => log.error({ err: err.message }, 'MQTT error'));
-  client.on('message', (t, payload) => {
+  c.on('error', (err) => log.error({ err: err.message }, 'MQTT error'));
+  c.on('message', (t, payload) => {
     handleMessage(t, payload, Date.now()).catch((err) => log.error({ err, topic: t }, 'gagal memproses pesan'));
   });
+  return c;
+}
 
-  setInterval(checkOffline, 1000).unref();
-  setInterval(flush, 2000).unref();
-  return client;
+/** Simpan konfigurasi baru, putus koneksi lama, sambung ulang, tunggu hasilnya maks. 6 detik. */
+export async function applyMqttConfig(next: MqttConfig) {
+  await prisma.appSetting.upsert({
+    where: { key: 'mqtt' },
+    update: { value: JSON.stringify(next) },
+    create: { key: 'mqtt', value: JSON.stringify(next) },
+  });
+  config = next;
+  client?.end(true);
+  const c = connect();
+  return new Promise<{ connected: boolean; error: string | null }>((resolve) => {
+    const done = (r: { connected: boolean; error: string | null }) => {
+      clearTimeout(timer);
+      c.off('connect', onConnect);
+      c.off('error', onError);
+      resolve(r);
+    };
+    const onConnect = () => done({ connected: true, error: null });
+    const onError = (err: Error) => done({ connected: false, error: err.message });
+    const timer = setTimeout(() => done({ connected: c.connected, error: c.connected ? null : 'Tidak ada respon dari broker (timeout)' }), 6000);
+    c.on('connect', onConnect);
+    c.on('error', onError);
+  });
 }
 
 // ---------- Batch insert ----------

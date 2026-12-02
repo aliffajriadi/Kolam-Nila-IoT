@@ -119,6 +119,16 @@ Perhitungan dari pesan `sensor`: `sent` = Σ(seq terbesar − seq pertama + 1) p
 - `GET /devices/:id/tests/response?param&metode&limit` → riwayat.
 - `GET /devices/:id/tests/response/:testId/series` → `{ test, series: [{ ts, pv, sp, u }] }` untuk grafik.
 
+## Konfigurasi MQTT
+
+### `GET /mqtt/config`
+`{ data: { url, username, clientId, espHost, hasPassword, connected, deviceIds } }` — password tidak pernah dikirim.
+
+### `PUT /mqtt/config`
+Body `{ url, clientId, username?, password?, clearPassword?, espHost? }`. `password` kosong = pakai yang lama.
+Disimpan di tabel `AppSetting` (menimpa nilai `.env`), server memutus koneksi lama lalu menyambung ulang dan menunggu maks. 6 detik.
+Respons menambahkan `connected` dan `error`. `espHost` hanya dipakai untuk dokumentasi ESP32 di panel.
+
 ## Lain-lain
 
 ### `GET /activity?limit=50&before=<id>`
