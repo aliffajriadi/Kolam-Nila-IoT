@@ -3,7 +3,7 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import jwt from '@fastify/jwt';
 import { prisma } from '@kolam/db';
-import { CommandBody, Metode, Param, PARAMS } from '@kolam/shared';
+import { CommandBody, Metode, Param } from '@kolam/shared';
 import bcrypt from 'bcryptjs';
 import Fastify, { type FastifyRequest } from 'fastify';
 import { z, ZodError } from 'zod';
@@ -313,7 +313,7 @@ export async function buildApp() {
     const db = await prisma.$queryRaw`SELECT 1`.then(() => 'ok').catch(() => 'error');
     const mqtt = getMqtt()?.connected ? 'connected' : 'disconnected';
     if (db !== 'ok') reply.status(503);
-    return { data: { db, mqtt, uptimeS: Math.round(process.uptime()), params: PARAMS } };
+    return { data: { db, mqtt, uptimeS: Math.round(process.uptime()) } };
   });
 
   return app;
