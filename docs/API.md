@@ -106,7 +106,7 @@ Perhitungan dari pesan `sensor`: `sent` = Σ(seq terbesar − seq pertama + 1) p
   → mengirim `set_metode` + `set_setpoint`, mencatat `initialValue` = pv terakhir. Respons `{ test, commands }`.
 - `POST /devices/:id/tests/response/stop` → hitung metrik dari data kontrol selama sesi:
   - `overshootPct` = (puncak melewati sp searah respon − sp) / |sp − awal| × 100, minimal 0.
-    Bila pv awal sudah di dalam pita (uji gangguan), titik awal = simpangan terbesar dari sp.
+    "Awal" = simpangan terbesar dari sp (pv saat mulai pada uji step, titik terdalam pada uji gangguan).
   - `settlingTimeS` = detik sejak mulai sampai pv masuk dan tetap di sp ± band·|sp| sampai akhir.
   - `steadyStateErrorPct` = |sp − rata-rata pv 10% akhir sesi| / |sp| × 100.
   - `status` = `stable` bila settling time ditemukan, selain itu `not_stable`.

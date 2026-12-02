@@ -165,6 +165,8 @@ function invalid(deviceId: string, topicStr: string, why: string, payload: Buffe
   return logActivity('system', 'invalid_payload', `${topicStr}: ${why} — ${sample}`, { deviceId });
 }
 
+const LEVEL_HOLD = 3;
+
 const LABEL: Record<string, string> = {
   ph: 'pH',
   suhu: 'Suhu',
@@ -182,13 +184,18 @@ async function onSensor(deviceId: string, dev: DeviceState, d: SensorPayload, re
   maybeFlush();
   onSensorForTest(deviceId, d.seq, delayMs);
 
-  // Kejadian: hanya saat level berubah (aman/waspada/bahaya/error)
+  // Kejadian: hanya saat level berubah (aman/waspada/bahaya/error) dan bertahan LEVEL_HOLD pembacaan
+  // berturut-turut, supaya nilai yang naik-turun tepat di batas tidak membanjiri log.
   const levels = paramStatus(d);
   for (const p of PARAMS) {
     const prev = dev.levels[p];
     const now = levels[p];
+    const cand = dev.levelCandidate[p];
+    dev.levelCandidate[p] = now === prev ? undefined : { level: now, count: cand?.level === now ? cand.count + 1 : 1 };
+    if (now === prev || dev.levelCandidate[p]!.count < LEVEL_HOLD) continue;
     dev.levels[p] = now;
-    if (prev === now || (prev === undefined && now === 'aman')) continue;
+    dev.levelCandidate[p] = undefined;
+    if (prev === undefined && now === 'aman') continue;
     const detail = now === null ? `${LABEL[p]}: sensor error` : `${LABEL[p]} ${d[p]} → ${now}${prev ? ` (sebelumnya ${prev})` : ''}`;
     await logActivity('device', now === null ? 'sensor_error' : `param_${now}`, detail, { deviceId });
   }

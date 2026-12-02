@@ -23,12 +23,13 @@ export interface DeviceState {
   status?: Received<StatusPayload>;
   online: boolean | null; // null = belum diketahui sejak server start
   lastSeenAt: number | null;
-  levels: Partial<Record<Param, ParamLevel | null>>;
+  levels: Partial<Record<Param, ParamLevel | null>>; // level terakhir yang sudah dicatat
+  levelCandidate: Partial<Record<Param, { level: ParamLevel | null; count: number }>>;
 }
 
 /** State terakhir tiap device di memori, untuk endpoint "latest" tanpa query DB. */
 export const devices = new Map<string, DeviceState>(
-  env.DEVICE_IDS.map((id) => [id, { online: null, lastSeenAt: null, levels: {} }]),
+  env.DEVICE_IDS.map((id) => [id, { online: null, lastSeenAt: null, levels: {}, levelCandidate: {} }]),
 );
 
 export const thresholds = new Map<string, ThresholdValues>();

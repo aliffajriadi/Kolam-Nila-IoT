@@ -73,8 +73,8 @@ export interface ResponseResult {
 /**
  * Metrik respon kontrol:
  * - Overshoot % = (puncak yang melewati sp searah respon − sp) / |sp − awal| × 100, minimal 0.
- *   "Awal" = nilai pv saat uji dimulai. Pada uji gangguan (pv awal sudah ≈ sp, lalu diganggu),
- *   titik awal respon diambil dari simpangan terbesar terhadap sp, dan puncak dicari setelahnya.
+ *   "Awal" = simpangan terbesar dari sp: pada uji step = nilai pv saat mulai; pada uji gangguan =
+ *   titik terdalam setelah gangguan. Puncak dicari setelah titik awal itu.
  * - Settling time = waktu sejak mulai sampai pv masuk dan TETAP di dalam sp ± band·|sp| hingga akhir.
  * - Steady-state error % = |sp − rata-rata pv pada 10% akhir sesi| / |sp| × 100.
  * - Stabil jika settling time ditemukan.
@@ -86,15 +86,12 @@ export function responseMetrics(input: ResponseInput): ResponseResult {
   }
   const tol = band * Math.abs(sp);
 
-  // Titik awal respon
+  // Titik awal respon = simpangan terbesar dari sp (nilai awal, atau titik terdalam akibat gangguan)
   let refIdx = 0;
   let ref = input.initial ?? samples[0].pv;
-  if (Math.abs(sp - ref) <= tol) {
-    samples.forEach((s, i) => {
-      if (Math.abs(s.pv - sp) > Math.abs(samples[refIdx].pv - sp)) refIdx = i;
-    });
-    ref = samples[refIdx].pv;
-  }
+  samples.forEach((s, i) => {
+    if (Math.abs(s.pv - sp) > Math.abs(ref - sp)) [ref, refIdx] = [s.pv, i];
+  });
 
   // Overshoot: puncak setelah titik awal yang melewati sp ke arah respon
   let overshootPct = 0;
