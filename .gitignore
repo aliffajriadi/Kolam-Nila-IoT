@@ -1,6 +1,37 @@
-node_modules
+# Dependensi
+node_modules/
+.pnpm-store/
+
+# Rahasia (password broker, JWT_SECRET, dll). .env.example tetap ikut di-commit.
 .env
+.env.*
+!.env.example
+
+# Database SQLite lokal (migrasi di packages/db/prisma/migrations tetap di-commit)
 *.db
 *.db-journal
-packages/db/generated
-logs
+*.db-wal
+*.db-shm
+
+# Prisma client hasil generate (dibuat ulang lewat `pnpm db:generate`)
+packages/db/generated/
+
+# Build, test, cache
+dist/
+coverage/
+*.tsbuildinfo
+.vitest/
+
+# Log (termasuk pm2)
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.pm2/
+
+# Editor & OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
