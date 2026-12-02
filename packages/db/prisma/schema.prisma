@@ -151,12 +151,13 @@ model ResponseTest {
 model ActivityLog {
   id     Int      @id @default(autoincrement())
   at     DateTime @default(now())
-  source String // user | device | broker | system
-  actor  String?
-  event  String
-  detail String?
+  source   String // user | device | broker | system
+  actor    String?
+  deviceId String? // ditambahkan agar kejadian bisa difilter per device
+  event    String
+  detail   String?
 
-  @@index([at])
+  @@index([deviceId, id])
 }
 
 model User {
