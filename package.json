@@ -1,0 +1,30 @@
+{
+  "name": "kolam-nila",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.10.0",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "dev": "pnpm --filter @kolam/server dev",
+    "start": "pnpm --filter @kolam/server start",
+    "sim": "pnpm --filter @kolam/simulator sim",
+    "broker": "pnpm --filter @kolam/simulator broker",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "prisma": {
+    "schema": "packages/db/prisma/schema.prisma",
+    "seed": "tsx packages/db/prisma/seed.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "prisma": "6.19.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

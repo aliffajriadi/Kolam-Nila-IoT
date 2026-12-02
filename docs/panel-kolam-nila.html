@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Kolam Nila</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pond:#0E2A26;      /* sidebar, ink gelap */
+  --ink:#16332E;
+  --muted:#5D7570;
+  --line:#D5DFDB;
+  --bg:#EDF2EF;
+  --paper:#FFFFFF;
+  --teal:#0F6E64;
+  --teal-soft:#DCEDE9;
+  --water:#2B86B5;
+  --ok:#2E9466;
+  --warn:#C98A12;
+  --bad:#C2413A;
+  --ph:#7A5BC2;
+  --temp:#D9672C;
+  --do:#2B86B5;
+  --r-lg:18px; --r-md:12px; --r-sm:8px;
+  --display:"Bricolage Grotesque", "Segoe UI", sans-serif;
+  --body:"IBM Plex Sans", "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--body);font-size:15px;line-height:1.5;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- layout ---------- */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{background:var(--pond);color:#CFE2DC;padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px}
+.brand svg{flex:none}
+.brand b{font-family:var(--display);font-size:19px;color:#fff;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+.brand small{display:block;font-size:12px;color:#8FB0A8}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r-sm);color:#B9D0CA;font-size:14.5px}
+.nav button:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav button[aria-current="page"]{background:#18413B;color:#fff;font-weight:600}
+.nav button:focus-visible{outline:2px solid #7FD3C3}
+.nav svg{width:18px;height:18px;flex:none;opacity:.85}
+.side-foot{margin-top:auto;font-size:13px;padding:12px;border-radius:var(--r-md);background:#132F2B;color:#9DB9B2}
+.side-foot strong{color:#fff;font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+.dot.off{background:var(--bad)}
+
+.main{padding:26px 32px 48px;min-width:0}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.topbar h1{font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:-.02em;margin:0}
+.topbar p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:13px;color:var(--ink)}
+.chip b{font-weight:600}
+
+.page{display:none}
+.page.active{display:block}
+.grid{display:grid;gap:16px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g-main{grid-template-columns:minmax(0,2fr) minmax(280px,1fr);align-items:start}
+.chart.tall{height:330px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);padding:18px 20px}
+.panel h2{font-family:var(--display);font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.01em}
+.panel .sub{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.panel-head .sub{margin:0}
+.stack{display:flex;flex-direction:column;gap:16px}
+
+/* ---------- hero kondisi kolam ---------- */
+.hero{position:relative;overflow:hidden;border-radius:var(--r-lg);background:linear-gradient(180deg,#123A34 0%,#0E2A26 100%);color:#fff;padding:26px 28px 70px;margin-bottom:16px}
+.hero h2{font-family:var(--display);font-weight:800;font-size:clamp(26px,3.4vw,40px);line-height:1.08;letter-spacing:-.025em;margin:0 0 8px;max-width:22ch}
+.hero p{margin:0;color:#B7D3CC;max-width:60ch}
+.hero .meta{display:flex;gap:22px;margin-top:18px;flex-wrap:wrap;font-size:14px;color:#CFE5DF}
+.hero .meta b{color:#fff;font-weight:600}
+.hero .waves{position:absolute;left:0;right:0;bottom:0;height:64px}
+.hero .waves path{animation:drift 9s linear infinite}
+.hero .waves path:nth-child(2){animation-duration:14s;animation-direction:reverse}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-400px)}}
+@media (prefers-reduced-motion:reduce){.hero .waves path{animation:none}}
+.hero.warn{background:linear-gradient(180deg,#4A3A10 0%,#2F2508 100%)}
+.hero.bad{background:linear-gradient(180deg,#53201C 0%,#341311 100%)}
+
+/* ---------- kartu parameter ---------- */
+.param{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);padding:18px 20px 16px;position:relative}
+.param::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
+.param-top{display:flex;justify-content:space-between;align-items:center}
+.param-name{font-weight:600;font-size:14.5px}
+.badge{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px}
+.badge.ok{background:#E1F2E9;color:#1E6E49}
+.badge.warn{background:#FBF0D6;color:#8A5E07}
+.badge.bad{background:#F8E0DE;color:#9A2D27}
+.badge.idle{background:#EDF1F0;color:#5D7570}
+.reading{font-family:var(--display);font-weight:700;font-size:52px;letter-spacing:-.03em;line-height:1;margin:14px 0 2px}
+.reading small{font-family:var(--body);font-size:16px;font-weight:500;color:var(--muted);margin-left:4px;letter-spacing:0}
+.param-info{color:var(--muted);font-size:13.5px}
+.ruler{position:relative;height:30px;margin:16px 0 4px}
+.ruler .track{position:absolute;left:0;right:0;top:11px;height:8px;border-radius:4px;background:#F1D9D7}
+.ruler .warnband{position:absolute;top:11px;height:8px;background:#F6E6BE}
+.ruler .okband{position:absolute;top:11px;height:8px;background:#CDEBDC}
+.ruler .sp{position:absolute;top:6px;width:2px;height:18px;background:var(--ink);opacity:.55}
+.ruler .mark{position:absolute;top:2px;width:14px;height:26px;margin-left:-7px;border-radius:7px;background:var(--c);border:3px solid #fff;box-shadow:0 1px 3px rgba(14,42,38,.35);transition:left .6s ease}
+.ruler-scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.spark{margin-top:10px;height:38px;width:100%}
+
+/* ---------- aktuator ---------- */
+.act-list{display:flex;flex-direction:column}
+.act{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.act:first-child{border-top:0;padding-top:2px}
+.act-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--teal-soft);color:var(--teal)}
+.act-ic.off{background:#EEF1F0;color:#8BA19C}
+.act-name{font-weight:600;font-size:14.5px}
+.act-sub{font-size:12.5px;color:var(--muted)}
+.state{font-size:13px;font-weight:600}
+.state.on{color:var(--teal)}
+.state.offs{color:#8BA19C}
+.bar{height:6px;border-radius:3px;background:#E6EEEB;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--do);transition:width .6s}
+
+/* ---------- daftar kecil ---------- */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;font-size:14px;margin:0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;text-align:right;font-weight:500}
+.events{list-style:none;margin:0;padding:0;font-size:14px}
+.events li{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.events li:first-child{border-top:0}
+.events time{color:var(--muted);font-size:13px}
+
+/* ---------- chart ---------- */
+.chart{width:100%;height:240px;display:block}
+.chart text{font-family:var(--body);font-size:11px;fill:#7E938E}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:3px}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+
+/* ---------- kontrol ---------- */
+.seg{display:inline-flex;background:#E6EEEB;border-radius:10px;padding:3px;gap:2px}
+.seg button{all:unset;cursor:pointer;padding:7px 14px;border-radius:8px;font-size:14px;font-weight:500;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(14,42,38,.12)}
+.seg button:focus-visible{outline:2px solid var(--water)}
+.field{display:flex;flex-direction:column;gap:5px;font-size:13.5px}
+.field label{color:var(--muted);font-weight:500}
+.input{border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;background:#fff;width:100%}
+.input:disabled{background:#F3F6F5;color:#93A6A1}
+.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.row > .field{flex:1;min-width:110px}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 16px;border-radius:var(--r-sm);background:var(--teal);color:#fff;font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{background:#0C5C53}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:#F3F7F5}
+.btn.danger{background:var(--bad)}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+.note{font-size:13px;color:var(--muted);background:#F3F7F5;border-radius:var(--r-sm);padding:10px 12px;margin:12px 0 0}
+.note.warn{background:#FBF3DF;color:#7A5408}
+
+.switch{position:relative;width:44px;height:24px;flex:none}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch span{position:absolute;inset:0;border-radius:12px;background:#CBD7D3;cursor:pointer;transition:background .2s}
+.switch span::after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch input:checked + span{background:var(--teal)}
+.switch input:checked + span::after{transform:translateX(20px)}
+.switch input:disabled + span{opacity:.5;cursor:not-allowed}
+.switch input:focus-visible + span{outline:2px solid var(--water);outline-offset:2px}
+.override{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+input[type=range]{accent-color:var(--teal);width:100%}
+
+/* ---------- tabel ---------- */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #E8EEEC;white-space:nowrap}
+tbody tr:hover{background:#F6F9F8}
+td.r,th.r{text-align:right}
+
+/* ---------- rule base ---------- */
+.rules{display:grid;grid-template-columns:44px repeat(7,1fr);gap:3px;font-size:12px;text-align:center}
+.rules div{padding:7px 0;border-radius:5px;font-weight:600}
+.rules .h{background:none;color:var(--muted);font-weight:600}
+.rules .hit{outline:2px solid var(--ink);outline-offset:-2px}
+
+.metric-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.metric{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px}
+.metric span{display:block;font-size:12.5px;color:var(--muted)}
+.metric b{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.02em}
+.metric b small{font-family:var(--body);font-size:13px;color:var(--muted);font-weight:500;margin-left:3px}
+
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--teal-soft);color:var(--teal)}
+.steps li.done::before{content:"✓";background:var(--teal);color:#fff}
+
+.toast{position:fixed;right:24px;bottom:24px;background:var(--pond);color:#fff;padding:12px 16px;border-radius:var(--r-md);font-size:14px;box-shadow:0 8px 24px rgba(14,42,38,.25);transform:translateY(20px);opacity:0;transition:.25s;pointer-events:none;max-width:340px}
+.toast.show{transform:none;opacity:1}
+
+@media (max-width:1100px){.g3{grid-template-columns:1fr 1fr}.g-main{grid-template-columns:1fr}.metric-row{grid-template-columns:1fr 1fr}}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;min-width:0;height:auto;padding:14px 12px;gap:12px}
+  .nav{flex-direction:row;overflow-x:auto;gap:4px}
+  .nav button{white-space:nowrap}
+  .side-foot{display:none}
+  .main{padding:18px 16px 40px}
+  .g3,.g2{grid-template-columns:1fr}
+  .reading{font-size:44px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="side">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#18413B"/><path d="M7 19c3-3 6-3 9 0s6 3 9 0" stroke="#7FD3C3" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M7 24c3-3 6-3 9 0s6 3 9 0" stroke="#3E9C8D" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M12 12.5c2.5-3 7-3 9.5 0-2.5 3-7 3-9.5 0z M21.5 12.5l3-2v4z" fill="#fff"/></svg>
+    <div><b>Kolam Nila</b><small>Panel kontrol kualitas air</small></div>
+  </div>
+  <nav class="nav" aria-label="Menu utama">
+    <button data-page="ringkasan" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Ringkasan</button>
+    <button data-page="kontrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Kontrol</button>
+    <button data-page="fuzzy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20 8 6l4 8 4-6 6 12"/></svg>Fuzzy-PID</button>
+    <button data-page="riwayat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Riwayat data</button>
+    <button data-page="pengujian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/></svg>Pengujian</button>
+    <button data-page="perangkat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Perangkat</button>
+    <button data-page="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log aktivitas</button>
+    <button data-page="pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15.1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.3 8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.1V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Pengaturan</button>
+  </nav>
+  <div class="side-foot">
+    <div><span class="dot" id="sideDot"></span><strong id="sideStatus">ESP32 online</strong></div>
+    <div style="margin-top:4px">Broker EMQX terhubung</div>
+    <div>Masuk sebagai <strong>admin</strong></div>
+  </div>
+</aside>
+
+<main class="main">
+
+<!-- ================= RINGKASAN ================= -->
+<section class="page active" id="page-ringkasan" aria-labelledby="t-ringkasan">
+  <div class="topbar">
+    <div><h1 id="t-ringkasan">Ringkasan</h1><p>Kolam 01 · data diperbarui tiap 2 detik</p></div>
+    <div class="chips">
+      <span class="chip">Mode <b id="chipMode">Otomatis</b></span>
+      <span class="chip">Metode <b id="chipMetode">Fuzzy-PID</b></span>
+      <span class="chip">Data terakhir <b class="num" id="chipLast">baru saja</b></span>
+    </div>
+  </div>
+
+  <div class="hero" id="hero">
+    <h2 id="heroTitle">Air kolam aman untuk ikan nila.</h2>
+    <p id="heroText">pH, suhu, dan oksigen terlarut berada di rentang ideal. Sistem menjaga kondisi secara otomatis.</p>
+    <div class="meta">
+      <span>Aktuator aktif <b id="heroAct">1 dari 4</b></span>
+      <span>Ganti air hari ini <b>2 kali</b></span>
+      <span>Waktu nyala sistem <b class="num" id="heroUp">3 hari 4 jam</b></span>
+    </div>
+    <svg class="waves" viewBox="0 0 1600 64" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 30 Q100 10 200 30 T400 30 T600 30 T800 30 T1000 30 T1200 30 T1400 30 T1600 30 V64 H0Z" fill="rgba(127,211,195,.18)"/>
+      <path d="M0 40 Q100 22 200 40 T400 40 T600 40 T800 40 T1000 40 T1200 40 T1400 40 T1600 40 V64 H0Z" fill="rgba(127,211,195,.28)"/>
+    </svg>
+  </div>
+
+  <div class="grid g3" id="paramCards"></div>
+
+  <div class="grid g-main" style="margin-top:16px">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Tren 30 menit terakhir</h2><p class="sub">Nilai sensor terhadap setpoint</p></div>
+        <div class="seg" role="group" aria-label="Pilih parameter grafik" id="trendSeg">
+          <button aria-pressed="true" data-k="ph">pH</button>
+          <button aria-pressed="false" data-k="temp">Suhu</button>
+          <button aria-pressed="false" data-k="do">DO</button>
+        </div>
+      </div>
+      <svg class="chart tall" id="trendChart" role="img" aria-label="Grafik tren parameter"></svg>
+      <div class="legend" id="trendLegend"></div>
+    </div>
+
+    <div class="stack">
+      <div class="panel">
+        <h2>Aktuator</h2>
+        <p class="sub">Status terakhir yang dilaporkan ESP32</p>
+        <div class="act-list" id="actList"></div>
+      </div>
+      <div class="panel">
+        <h2>Perangkat</h2>
+        <dl class="kv" style="margin-top:10px">
+          <dt>Status</dt><dd><span class="dot" id="devDot"></span><span id="devStatus">Online</span></dd>
+          <dt>Sinyal WiFi</dt><dd class="num" id="devRssi">-58 dBm</dd>
+          <dt>Firmware</dt><dd>v1.0.3</dd>
+          <dt>Paket terkirim</dt><dd class="num" id="devSeq">0</dd>
+          <dt>Delay rata-rata</dt><dd class="num" id="devDelay">0 ms</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h2>Kejadian terbaru</h2>
+    <ul class="events" id="eventList" style="margin-top:8px"></ul>
+  </div>
+</section>
+
+<!-- ================= KONTROL ================= -->
+<section class="page" id="page-kontrol" aria-labelledby="t-kontrol">
+  <div class="topbar"><div><h1 id="t-kontrol">Kontrol</h1><p>Setiap perubahan dikirim ke ESP32 dan menunggu konfirmasi</p></div></div>
+
+  <div class="grid g2">
+    <div class="panel">
+      <h2>Mode sistem</h2>
+      <p class="sub">Otomatis: aktuator diatur algoritma. Manual: aktuator diatur dari panel ini.</p>
+      <div class="seg" role="group" aria-label="Mode sistem" id="modeSeg">
+        <button aria-pressed="true" data-v="Otomatis">Otomatis</button>
+        <button aria-pressed="false" data-v="Manual">Manual</button>
+      </div>
+      <h2 style="margin-top:22px">Metode kontrol</h2>
+      <p class="sub">Dipakai saat mode otomatis. Ganti ke PID untuk pengujian pembanding.</p>
+      <div class="seg" role="group" aria-label="Metode kontrol" id="metodeSeg">
+        <button aria-pressed="true" data-v="Fuzzy-PID">Fuzzy-PID</button>
+        <button aria-pressed="false" data-v="PID">PID</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Kendali manual</h2>
+      <p class="sub" id="manualHint">Aktif hanya di mode manual.</p>
+      <div id="overrides"></div>
+      <p class="note warn" id="manualWarn" hidden>Mode manual aktif. Algoritma berhenti mengatur aktuator sampai mode dikembalikan ke otomatis.</p>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <div class="panel-head">
+      <div><h2>Setpoint dan gain awal PID</h2><p class="sub">Gain awal dari Ziegler-Nichols. Saat Fuzzy-PID aktif, gain diperbarui otomatis dari nilai ini.</p></div>
+      <button class="btn" id="saveTuning">Kirim ke perangkat</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Parameter</th><th>Setpoint</th><th>Batas bawah</th><th>Batas atas</th><th>Kp</th><th>Ki</th><th>Kd</th><th>Aktuator</th></tr></thead>
+        <tbody id="tuningBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h2>Perintah terkirim</h2>
+    <p class="sub">Perintah dianggap berhasil setelah ESP32 membalas konfirmasi</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Waktu</th><th>Perintah</th><th>Isi</th><th>Status</th><th class="r">Waktu balas</th></tr></thead>
+      <tbody id="cmdBody"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ================= FUZZY-PID ================= -->
+<section class="page" id="page-fuzzy" aria-labelledby="t-fuzzy">
+  <div class="topbar">
+    <div><h1 id="t-fuzzy">Fuzzy-PID</h1><p>Bukti penyesuaian gain PID secara otomatis</p></div>
+    <div class="seg" role="group" aria-label="Parameter" id="fzSeg">
+      <button aria-pressed="true" data-k="ph">pH</button>
+      <button aria-pressed="false" data-k="temp">Suhu</button>
+      <button aria-pressed="false" data-k="do">DO</button>
+    </div>
+  </div>
+
+  <div class="metric-row" id="fzMetrics"></div>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="panel">
+      <h2>Error dan perubahan error</h2>
+      <p class="sub">Masukan logika fuzzy: e = setpoint − nilai sensor, Δe = e sekarang − e sebelumnya</p>
+      <svg class="chart" id="errChart" role="img" aria-label="Grafik error"></svg>
+      <div class="legend"><span style="--c:var(--teal)">Error (e)</span><span style="--c:var(--warn)">Δe</span></div>
+    </div>
+    <div class="panel">
+      <h2>Gain PID dari waktu ke waktu</h2>
+      <p class="sub">Garis putus-putus adalah gain awal</p>
+      <svg class="chart" id="gainChart" role="img" aria-label="Grafik gain"></svg>
+      <div class="legend"><span style="--c:var(--ph)">Kp</span><span style="--c:var(--water)">Ki (×10)</span><span style="--c:var(--temp)">Kd</span></div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Basis aturan</h2><p class="sub">Kotak bergaris adalah aturan yang paling kuat aktif saat ini</p></div>
+        <div class="seg" role="group" aria-label="Keluaran" id="ruleSeg">
+          <button aria-pressed="true" data-k="kp">ΔKp</button>
+          <button aria-pressed="false" data-k="ki">ΔKi</button>
+          <button aria-pressed="false" data-k="kd">ΔKd</button>
+        </div>
+      </div>
+      <div class="rules" id="rules"></div>
+      <p class="note">Baris = error (e), kolom = Δe. NB sampai PB: Negative Big sampai Positive Big.</p>
+    </div>
+    <div class="panel">
+      <h2>Aturan aktif</h2>
+      <p class="sub">Derajat keanggotaan hasil fuzzifikasi saat ini</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Aturan</th><th class="r">Kekuatan</th></tr></thead>
+        <tbody id="activeRules"></tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RIWAYAT ================= -->
+<section class="page" id="page-riwayat" aria-labelledby="t-riwayat">
+  <div class="topbar"><div><h1 id="t-riwayat">Riwayat data</h1><p>Data tersimpan di database untuk analisis</p></div>
+    <button class="btn" id="exportBtn">Unduh CSV</button></div>
+  <div class="panel">
+    <div class="row">
+      <div class="field"><label for="fFrom">Dari</label><input class="input" type="datetime-local" id="fFrom"></div>
+      <div class="field"><label for="fTo">Sampai</label><input class="input" type="datetime-local" id="fTo"></div>
+      <div class="field"><label for="fInt">Interval</label><select class="input" id="fInt"><option>Per data</option><option>Rata-rata 1 menit</option><option selected>Rata-rata 5 menit</option><option>Rata-rata 1 jam</option></select></div>
+      <div class="field"><label for="fType">Jenis data</label><select class="input" id="fType"><option>Sensor</option><option>Aktuator</option><option>Kontrol (error & gain)</option></select></div>
+      <button class="btn ghost" id="applyFilter">Tampilkan</button>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <div class="table-wrap"><table>
+      <thead><tr><th>Waktu</th><th class="r">pH</th><th class="r">Suhu (°C)</th><th class="r">DO (mg/L)</th><th class="r">Aerator</th><th>Heater</th><th>Pompa buang</th><th>Pompa isi</th><th>Status</th></tr></thead>
+      <tbody id="histBody"></tbody>
+    </table></div>
+    <p class="note">Menampilkan 20 baris terbaru dari <b class="num">8.640</b> baris. CSV berisi semua baris pada rentang yang dipilih.</p>
+  </div>
+</section>
+
+<!-- ================= PENGUJIAN ================= -->
+<section class="page" id="page-pengujian" aria-labelledby="t-pengujian">
+  <div class="topbar"><div><h1 id="t-pengujian">Pengujian</h1><p>Hasil langsung mengisi tabel pengujian di laporan</p></div>
+    <div class="seg" role="group" aria-label="Jenis pengujian" id="testSeg">
+      <button aria-pressed="true" data-k="mqtt">Komunikasi MQTT</button>
+      <button aria-pressed="false" data-k="respon">Respon kontrol</button>
+    </div>
+  </div>
+
+  <div id="test-mqtt">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Sesi uji MQTT</h2><p class="sub">Dihitung dari nomor urut dan waktu kirim di setiap paket</p></div>
+        <div class="row">
+          <div class="field" style="min-width:160px"><label for="lokasi">Lokasi uji</label><input class="input" id="lokasi" value="Lab Elektro Polibatam"></div>
+          <button class="btn" id="mqttStart">Mulai sesi</button>
+        </div>
+      </div>
+      <div class="metric-row" id="mqttMetrics"></div>
+      <svg class="chart" id="delayChart" style="margin-top:14px" role="img" aria-label="Grafik delay"></svg>
+      <div class="legend"><span style="--c:var(--water)">Delay per paket (ms)</span></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Riwayat sesi</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Tanggal uji</th><th>Lokasi</th><th class="r">Dikirim</th><th class="r">Diterima</th><th class="r">Delay rata-rata</th><th class="r">Packet loss</th><th class="r">Success rate</th></tr></thead>
+        <tbody id="mqttHist"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div id="test-respon" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Uji respon terhadap gangguan</h2><p class="sub">Beri gangguan ke kolam, lalu sistem mencatat respon sampai stabil</p></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="rParam">Parameter</label><select class="input" id="rParam"><option>pH</option><option selected>Suhu</option><option>DO</option></select></div>
+        <div class="field"><label for="rMetode">Metode</label><select class="input" id="rMetode"><option>Fuzzy-PID</option><option>PID</option></select></div>
+        <div class="field"><label for="rSp">Setpoint</label><input class="input" id="rSp" value="28"></div>
+        <div class="field"><label for="rBand">Toleransi stabil</label><select class="input" id="rBand"><option>±2%</option><option selected>±5%</option></select></div>
+        <button class="btn" id="respStart">Mulai rekam</button>
+      </div>
+      <svg class="chart" id="respChart" style="margin-top:16px" role="img" aria-label="Grafik respon"></svg>
+      <div class="legend"><span style="--c:var(--teal)">Fuzzy-PID</span><span style="--c:var(--temp)">PID</span><span class="dash" style="--c:var(--ink)">Setpoint</span></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Hasil pengujian</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Parameter</th><th>Metode</th><th class="r">Setpoint</th><th class="r">Nilai awal</th><th class="r">Nilai akhir</th><th class="r">Overshoot</th><th class="r">Settling time</th><th class="r">Steady-state error</th><th>Status</th></tr></thead>
+        <tbody id="respBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PERANGKAT ================= -->
+<section class="page" id="page-perangkat" aria-labelledby="t-perangkat">
+  <div class="topbar"><div><h1 id="t-perangkat">Perangkat</h1><p>Kalibrasi sensor, tes aktuator, dan info ESP32</p></div></div>
+  <div class="grid g2">
+    <div class="panel">
+      <h2>Kalibrasi sensor pH</h2>
+      <p class="sub">Dua titik dengan larutan buffer. Celupkan probe dan tunggu nilai tegangan stabil.</p>
+      <ol class="steps">
+        <li class="done"><span>Bilas probe dengan air bersih</span><span></span></li>
+        <li class="done"><span>Celup ke buffer pH 7 <br><small class="param-info">Terbaca 2,512 V</small></span><button class="btn ghost">Ulangi</button></li>
+        <li><span>Celup ke buffer pH 4 <br><small class="param-info">Tegangan sekarang <b class="num" id="phV">3,041 V</b></small></span><button class="btn" id="calPh4">Simpan titik</button></li>
+        <li><span>Simpan kalibrasi ke perangkat</span><button class="btn ghost" aria-disabled="true">Simpan</button></li>
+      </ol>
+    </div>
+    <div class="panel">
+      <h2>Pembacaan mentah</h2>
+      <p class="sub">Untuk cek wiring dan kalibrasi</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Sensor</th><th>Pin</th><th class="r">ADC / mentah</th><th class="r">Tegangan</th><th class="r">Nilai</th></tr></thead>
+        <tbody id="rawBody"></tbody>
+      </table></div>
+      <div class="row" style="margin-top:14px">
+        <div class="field"><label for="tOff">Offset suhu (°C)</label><input class="input" id="tOff" value="0.0"></div>
+        <div class="field"><label for="doCal">Kalibrasi DO, udara jenuh (mV)</label><input class="input" id="doCal" value="1600"></div>
+        <button class="btn ghost">Simpan</button>
+      </div>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="panel">
+      <h2>Tes aktuator</h2>
+      <p class="sub">Nyalakan tiap aktuator 5 detik untuk memastikan wiring benar. Hanya bisa di mode manual.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Aktuator</th><th>Pin</th><th>Penggerak</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>Aerator</td><td>GPIO25</td><td>MOSFET (PWM)</td><td class="r"><button class="btn ghost test-act">Tes 5 detik</button></td></tr>
+          <tr><td>Heater</td><td>GPIO26</td><td>Relay 1</td><td class="r"><button class="btn ghost test-act">Tes 5 detik</button></td></tr>
+          <tr><td>Pompa buang</td><td>GPIO27</td><td>Relay 2</td><td class="r"><button class="btn ghost test-act">Tes 5 detik</button></td></tr>
+          <tr><td>Pompa isi</td><td>GPIO14</td><td>Relay 3</td><td class="r"><button class="btn ghost test-act">Tes 5 detik</button></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="panel">
+      <h2>ESP32</h2>
+      <dl class="kv" style="margin-top:10px">
+        <dt>ID perangkat</dt><dd>kolam-01</dd>
+        <dt>Alamat IP</dt><dd class="num">192.168.1.42</dd>
+        <dt>Sinyal WiFi</dt><dd class="num" id="devRssi2">-58 dBm</dd>
+        <dt>Memori bebas</dt><dd class="num">182 KB</dd>
+        <dt>Waktu nyala</dt><dd class="num">3 hari 4 jam</dd>
+        <dt>Firmware</dt><dd>v1.0.3 (5 Nov 2026)</dd>
+        <dt>Interval kirim</dt><dd>2 detik</dd>
+      </dl>
+      <div class="row" style="margin-top:16px">
+        <button class="btn ghost">Unggah firmware (OTA)</button>
+        <button class="btn ghost" id="rebootBtn">Mulai ulang ESP32</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LOG ================= -->
+<section class="page" id="page-log" aria-labelledby="t-log">
+  <div class="topbar"><div><h1 id="t-log">Log aktivitas</h1><p>Siapa mengubah apa, dan kejadian dari perangkat</p></div></div>
+  <div class="panel"><div class="table-wrap"><table>
+    <thead><tr><th>Waktu</th><th>Sumber</th><th>Kejadian</th><th>Detail</th></tr></thead>
+    <tbody id="logBody"></tbody>
+  </table></div></div>
+</section>
+
+<!-- ================= PENGATURAN ================= -->
+<section class="page" id="page-pengaturan" aria-labelledby="t-pengaturan">
+  <div class="topbar"><div><h1 id="t-pengaturan">Pengaturan</h1><p>Batas status, koneksi, dan notifikasi</p></div></div>
+  <div class="panel">
+    <h2>Batas status</h2>
+    <p class="sub">Menentukan warna aman, waspada, dan bahaya di semua halaman</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Parameter</th><th>Aman</th><th>Waspada</th><th>Bahaya</th></tr></thead>
+      <tbody>
+        <tr><td>pH</td><td>7,0 – 8,0</td><td>6,5 – 7,0 atau 8,0 – 8,5</td><td>di bawah 6,5 atau di atas 8,5</td></tr>
+        <tr><td>Suhu</td><td>25 – 30 °C</td><td>23 – 25 atau 30 – 32 °C</td><td>di bawah 23 atau di atas 32 °C</td></tr>
+        <tr><td>DO</td><td>5 – 8 mg/L</td><td>3,5 – 5 mg/L</td><td>di bawah 3,5 mg/L</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="panel">
+      <h2>Koneksi MQTT</h2>
+      <dl class="kv" style="margin-top:10px">
+        <dt>Broker</dt><dd>EMQX</dd>
+        <dt>Alamat</dt><dd>mqtt.kolamnila.local:1883</dd>
+        <dt>WebSocket</dt><dd>wss://…:8084/mqtt</dd>
+        <dt>Topik dasar</dt><dd>kolam/01/#</dd>
+        <dt>QoS data / perintah</dt><dd>0 / 1</dd>
+        <dt>Akun browser</dt><dd>hanya baca</dd>
+      </dl>
+    </div>
+    <div class="panel">
+      <h2>Notifikasi Telegram</h2>
+      <p class="sub">Kirim pesan saat parameter masuk bahaya atau ESP32 terputus</p>
+      <div class="override" style="border-top:0"><span>Parameter bahaya</span><label class="switch"><input type="checkbox" checked aria-label="Notifikasi parameter bahaya"><span></span></label></div>
+      <div class="override"><span>ESP32 terputus lebih dari 1 menit</span><label class="switch"><input type="checkbox" checked aria-label="Notifikasi ESP32 terputus"><span></span></label></div>
+      <div class="override"><span>Ringkasan harian pukul 07.00</span><label class="switch"><input type="checkbox" aria-label="Ringkasan harian"><span></span></label></div>
+      <div class="field" style="margin-top:10px"><label for="chatId">Chat ID</label><input class="input" id="chatId" value="-100184732"></div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===================== DATA & SIMULASI ===================== */
+const P = {
+  ph:  {name:"pH",          unit:"",     c:"var(--ph)",   v:7.42, sp:7.5, lo:7.0, hi:8.0, wlo:6.5, whi:8.5, min:6,  max:9,  dec:2, act:"Pompa buang + isi", kp:2.4, ki:0.08, kd:0.6},
+  temp:{name:"Suhu air",    unit:"°C",   c:"var(--temp)", v:28.6, sp:28,  lo:25,  hi:30,  wlo:23,  whi:32,  min:20, max:35, dec:1, act:"Heater, pompa",     kp:4.1, ki:0.02, kd:1.2},
+  do:  {name:"Oksigen terlarut", unit:"mg/L", c:"var(--do)", v:5.6, sp:5,  lo:5,   hi:8,   wlo:3.5, whi:9,   min:2,  max:10, dec:2, act:"Aerator",           kp:3.2, ki:0.15, kd:0.4},
+};
+const N = 90; // titik grafik (30 menit / 20 detik)
+for (const k in P){
+  const p=P[k]; p.hist=[]; let v=p.v;
+  for(let i=0;i<N;i++){ v += (p.sp - v)*0.05 + (Math.random()-.5)*(p.max-p.min)*0.012; p.hist.push(v); }
+  p.v=v; p.err=[]; p.derr=[]; p.gk=[]; p.gi=[]; p.gd=[];
+  let pe=0;
+  p.hist.forEach(x=>{const e=p.sp-x; p.err.push(e); p.derr.push(e-pe); pe=e;
+    const s=Math.min(1,Math.abs(e)/((p.hi-p.lo)/2));
+    p.gk.push(p.kp*(1+0.6*s)); p.gi.push(p.ki*(1-0.4*s)); p.gd.push(p.kd*(1+0.3*s));});
+}
+const A = [
+  {k:"aer", name:"Aerator",     sub:"PWM via MOSFET", on:true, pwm:46},
+  {k:"heat",name:"Heater",      sub:"Relay 1",        on:false},
+  {k:"out", name:"Pompa buang", sub:"Relay 2",        on:false},
+  {k:"in",  name:"Pompa isi",   sub:"Relay 3",        on:false},
+];
+let state = {mode:"Otomatis", metode:"Fuzzy-PID", seq:12840, delays:[], online:true};
+
+const fmt = (n,d=1)=> Number(n).toLocaleString("id-ID",{minimumFractionDigits:d,maximumFractionDigits:d});
+const now = ()=> new Date();
+const hhmm = (d=now())=> d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
+const hhmmss = (d=now())=> d.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"}).replace(/\./g,":");
+
+function status(p,v=p.v){
+  if (v>=p.lo && v<=p.hi) return "ok";
+  if (v>=p.wlo && v<=p.whi) return "warn";
+  return "bad";
+}
+const stLabel = {ok:"Aman", warn:"Waspada", bad:"Bahaya"};
+
+/* ===================== CHART (SVG ringan) ===================== */
+function lineChart(svg, series, opt={}){
+  const W = svg.clientWidth || 600, H = svg.clientHeight || 240;
+  const pad = {l:40, r:10, t:10, b:22};
+  let all = []; series.forEach(s=>all.push(...s.data));
+  let mn = opt.min ?? Math.min(...all), mx = opt.max ?? Math.max(...all);
+  if (mn===mx){mn-=1; mx+=1}
+  const span = mx-mn; mn -= span*0.08; mx += span*0.08;
+  const n = Math.max(...series.map(s=>s.data.length));
+  const x = i => pad.l + i*(W-pad.l-pad.r)/(n-1);
+  const y = v => pad.t + (1-(v-mn)/(mx-mn))*(H-pad.t-pad.b);
+  let g = "";
+  for(let i=0;i<=4;i++){
+    const v = mn + (mx-mn)*i/4, yy=y(v);
+    g += `<line x1="${pad.l}" x2="${W-pad.r}" y1="${yy}" y2="${yy}" stroke="#E4ECE9"/>`;
+    g += `<text x="${pad.l-6}" y="${yy+4}" text-anchor="end">${fmt(v, opt.dec ?? 1)}</text>`;
+  }
+  if (opt.band){ const [a,b]=opt.band; g += `<rect x="${pad.l}" width="${W-pad.l-pad.r}" y="${y(b)}" height="${y(a)-y(b)}" fill="#2E9466" opacity=".07"/>`; }
+  (opt.xlabels||[]).forEach(([i,t])=>{ g+=`<text x="${x(i)}" y="${H-5}" text-anchor="middle">${t}</text>`; });
+  series.forEach(s=>{
+    const d = s.data.map((v,i)=>`${i?"L":"M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+    if (s.fill) g += `<path d="${d} L${x(s.data.length-1)} ${H-pad.b} L${x(0)} ${H-pad.b}Z" fill="${s.color}" opacity=".08"/>`;
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.w||2}" ${s.dash?'stroke-dasharray="5 4"':''} stroke-linejoin="round" stroke-linecap="round"/>`;
+  });
+  const last = series[0].data.length-1;
+  if (opt.dot) g += `<circle cx="${x(last)}" cy="${y(series[0].data[last])}" r="4" fill="${series[0].color}" stroke="#fff" stroke-width="2"/>`;
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+}
+const cssVar = v => getComputedStyle(document.documentElement).getPropertyValue(v.replace(/var\(|\)/g,"")).trim();
+const timeLabels = (n, minutes)=>{ const out=[]; for(let j=0;j<=5;j++){const i=Math.round(j*(n-1)/5); out.push([i, j===5?"sekarang":`-${Math.round(minutes*(1-j/5))} mnt`]);} return out; };
+
+/* ===================== RINGKASAN ===================== */
+function renderCards(){
+  const wrap = document.getElementById("paramCards");
+  wrap.innerHTML = Object.entries(P).map(([k,p])=>{
+    const st = status(p), pct = v => ((v-p.min)/(p.max-p.min)*100).toFixed(2);
+    return `<article class="param" style="--c:${p.c}">
+      <div class="param-top"><span class="param-name">${p.name}</span><span class="badge ${st}">${stLabel[st]}</span></div>
+      <div class="reading num">${fmt(p.v,p.dec)}<small>${p.unit}</small></div>
+      <div class="param-info">Setpoint ${fmt(p.sp,p.dec===2?1:0)}${p.unit?" "+p.unit:""} · ideal ${fmt(p.lo,1)}–${fmt(p.hi,1)} · ${p.act}</div>
+      <div class="ruler" aria-hidden="true">
+        <div class="track"></div>
+        <div class="warnband" style="left:${pct(p.wlo)}%;width:${pct(p.whi)-pct(p.wlo)}%"></div>
+        <div class="okband" style="left:${pct(p.lo)}%;width:${pct(p.hi)-pct(p.lo)}%"></div>
+        <div class="sp" style="left:${pct(p.sp)}%"></div>
+        <div class="mark" style="left:${Math.max(0,Math.min(100,pct(p.v)))}%"></div>
+      </div>
+      <div class="ruler-scale"><span>${p.min}</span><span>${p.max}</span></div>
+      <svg class="spark" id="spark-${k}" aria-hidden="true"></svg>
+    </article>`;
+  }).join("");
+  for (const k in P){
+    const svg=document.getElementById("spark-"+k), p=P[k], d=p.hist.slice(-40);
+    const W=svg.clientWidth||300,H=38, mn=Math.min(...d),mx=Math.max(...d)||1;
+    const path=d.map((v,i)=>`${i?"L":"M"}${(i*W/(d.length-1)).toFixed(1)} ${(4+(1-(v-mn)/((mx-mn)||1))*(H-8)).toFixed(1)}`).join(" ");
+    svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+    svg.innerHTML=`<path d="${path}" fill="none" stroke="${cssVar(p.c)}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  }
+}
+
+let trendKey="ph";
+function renderTrend(){
+  const p=P[trendKey];
+  lineChart(document.getElementById("trendChart"),[
+    {data:p.hist,color:cssVar(p.c),fill:true,w:2.2},
+    {data:p.hist.map(()=>p.sp),color:"#16332E",dash:true,w:1.3}
+  ],{band:[p.lo,p.hi],dec:p.dec,dot:true,xlabels:timeLabels(N,30)});
+  document.getElementById("trendLegend").innerHTML =
+    `<span style="--c:${p.c}">${p.name}</span><span class="dash" style="--c:var(--ink)">Setpoint ${fmt(p.sp,1)} ${p.unit}</span><span style="--c:#9CD3B9">Rentang ideal</span>`;
+}
+
+const ICONS = {
+  aer:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="16" r="3"/><circle cx="15" cy="9" r="2"/><circle cx="17" cy="17" r="1.5"/><circle cx="9" cy="6" r="1.2"/></svg>',
+  heat:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg>',
+  out:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>',
+  in:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5M4 20h16"/></svg>',
+};
+function renderActs(){
+  document.getElementById("actList").innerHTML = A.map(a=>`
+    <div class="act">
+      <div class="act-ic ${a.on?"":"off"}">${ICONS[a.k]}</div>
+      <div><div class="act-name">${a.name}</div><div class="act-sub">${a.sub}</div>
+        ${a.k==="aer"?`<div class="bar"><i style="width:${a.on?a.pwm:0}%"></i></div>`:""}</div>
+      <div class="state ${a.on?"on":"offs"} num">${a.k==="aer"&&a.on?a.pwm+"%":(a.on?"Menyala":"Mati")}</div>
+    </div>`).join("");
+  const n=A.filter(a=>a.on).length;
+  document.getElementById("heroAct").textContent=`${n} dari 4`;
+}
+
+function renderHero(){
+  const sts = Object.values(P).map(p=>[p,status(p)]);
+  const worst = sts.some(s=>s[1]==="bad")?"bad":sts.some(s=>s[1]==="warn")?"warn":"ok";
+  const hero=document.getElementById("hero"); hero.className="hero"+(worst==="ok"?"":" "+worst);
+  const off = sts.filter(s=>s[1]!=="ok").map(s=>s[0].name.toLowerCase());
+  const t=document.getElementById("heroTitle"), x=document.getElementById("heroText");
+  if (worst==="ok"){t.textContent="Air kolam aman untuk ikan nila."; x.textContent="pH, suhu, dan oksigen terlarut berada di rentang ideal. Sistem menjaga kondisi secara otomatis.";}
+  else if (worst==="warn"){t.textContent="Perlu diperhatikan: "+off.join(" dan ")+"."; x.textContent="Nilai mendekati batas ideal. Sistem sedang mengoreksi lewat aktuator.";}
+  else {t.textContent="Bahaya: "+off.join(" dan ")+" di luar batas."; x.textContent="Periksa kolam sekarang. Notifikasi sudah dikirim ke Telegram.";}
+}
+
+const events = [
+  ["10.42","Pompa isi berhenti. Ganti air selesai, pH kembali 7,48."],
+  ["10.31","pH turun ke 6,92. Ganti sebagian air dimulai."],
+  ["09.58","Aerator dinaikkan ke 60% karena DO 4,8 mg/L."],
+  ["08.15","Admin mengubah setpoint suhu menjadi 28 °C."],
+  ["07.02","ESP32 terhubung kembali setelah 12 detik terputus."],
+];
+function renderEvents(){ document.getElementById("eventList").innerHTML = events.slice(0,5).map(e=>`<li><time>${e[0]}</time><span>${e[1]}</span></li>`).join(""); }
+
+/* ===================== KONTROL ===================== */
+function renderOverrides(){
+  const manual = state.mode==="Manual";
+  document.getElementById("overrides").innerHTML = A.map(a=>{
+    if (a.k==="aer") return `<div class="override"><div><div class="act-name">Aerator</div><div class="act-sub">Kecepatan <b class="num" id="aerVal">${a.pwm}%</b></div>
+      <input type="range" min="0" max="100" value="${a.pwm}" id="aerRange" ${manual?"":"disabled"} aria-label="Kecepatan aerator" style="margin-top:6px"></div>
+      <label class="switch"><input type="checkbox" data-a="${a.k}" ${a.on?"checked":""} ${manual?"":"disabled"} aria-label="Aerator"><span></span></label></div>`;
+    return `<div class="override"><div><div class="act-name">${a.name}</div><div class="act-sub">${a.sub}</div></div>
+      <label class="switch"><input type="checkbox" data-a="${a.k}" ${a.on?"checked":""} ${manual?"":"disabled"} aria-label="${a.name}"><span></span></label></div>`;
+  }).join("");
+  document.getElementById("manualWarn").hidden = !manual;
+  document.getElementById("manualHint").textContent = manual ? "Perubahan langsung dikirim ke ESP32." : "Aktif hanya di mode manual.";
+  document.querySelectorAll("#overrides input[type=checkbox]").forEach(el=>el.addEventListener("change",e=>{
+    const a=A.find(x=>x.k===e.target.dataset.a);
+    if (a.k==="in" && e.target.checked && A.find(x=>x.k==="out").on){ e.target.checked=false; toast("Pompa isi ditolak: pompa buang masih menyala."); return; }
+    if (a.k==="out" && e.target.checked && A.find(x=>x.k==="in").on){ e.target.checked=false; toast("Pompa buang ditolak: pompa isi masih menyala."); return; }
+    a.on=e.target.checked; sendCmd("override", `${a.name} ${a.on?"ON":"OFF"}`); renderActs();
+  }));
+  const r=document.getElementById("aerRange");
+  r.addEventListener("input",e=>{document.getElementById("aerVal").textContent=e.target.value+"%";});
+  r.addEventListener("change",e=>{A[0].pwm=+e.target.value; sendCmd("override",`Aerator PWM ${e.target.value}%`); renderActs();});
+}
+
+function renderTuning(){
+  document.getElementById("tuningBody").innerHTML = Object.entries(P).map(([k,p])=>`
+    <tr><td><b>${p.name}</b></td>
+    <td><input class="input num" style="width:80px" value="${fmt(p.sp,1)}" aria-label="Setpoint ${p.name}"></td>
+    <td><input class="input num" style="width:80px" value="${fmt(p.lo,1)}" aria-label="Batas bawah ${p.name}"></td>
+    <td><input class="input num" style="width:80px" value="${fmt(p.hi,1)}" aria-label="Batas atas ${p.name}"></td>
+    <td><input class="input num" style="width:70px" value="${fmt(p.kp,2)}" aria-label="Kp ${p.name}"></td>
+    <td><input class="input num" style="width:70px" value="${fmt(p.ki,2)}" aria-label="Ki ${p.name}"></td>
+    <td><input class="input num" style="width:70px" value="${fmt(p.kd,2)}" aria-label="Kd ${p.name}"></td>
+    <td>${p.act}</td></tr>`).join("");
+}
+
+const cmds = [
+  {t:"08:15:03", c:"setpoint", d:"Suhu 28 °C", s:"ok", ms:184},
+  {t:"08:14:40", c:"metode",   d:"Fuzzy-PID",  s:"ok", ms:162},
+  {t:"07:59:12", c:"mode",     d:"Otomatis",   s:"ok", ms:201},
+  {t:"07:58:51", c:"override", d:"Heater OFF", s:"fail", ms:null},
+];
+function renderCmds(){
+  const lbl={ok:'<span class="badge ok">Dikonfirmasi</span>',wait:'<span class="badge idle">Menunggu balasan</span>',fail:'<span class="badge bad">Tidak dibalas (5 dtk)</span>'};
+  document.getElementById("cmdBody").innerHTML = cmds.slice(0,8).map(c=>`<tr><td class="num">${c.t}</td><td>${c.c}</td><td>${c.d}</td><td>${lbl[c.s]}</td><td class="r num">${c.ms?c.ms+" ms":"—"}</td></tr>`).join("");
+}
+function sendCmd(c,d){
+  const item={t:hhmmss(),c,d,s:"wait",ms:null}; cmds.unshift(item); renderCmds();
+  logs.unshift([fmtDate(now()),"admin",`Kirim perintah ${c}`,d]); renderLog();
+  setTimeout(()=>{ item.s="ok"; item.ms=140+Math.round(Math.random()*90); renderCmds(); toast(`${d}: dikonfirmasi ESP32 (${item.ms} ms)`); }, 700+Math.random()*500);
+}
+
+function bindSeg(id, cb){
+  const seg=document.getElementById(id);
+  seg.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+    seg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed","false"));
+    b.setAttribute("aria-pressed","true"); cb(b);
+  }));
+}
+
+/* ===================== FUZZY-PID ===================== */
+const LV=["NB","NM","NS","ZE","PS","PM","PB"];
+const RB = {
+  kp:[["PB","PB","PM","PM","PS","ZE","ZE"],["PB","PB","PM","PS","PS","ZE","NS"],["PM","PM","PM","PS","ZE","NS","NS"],["PM","PM","PS","ZE","NS","NM","NM"],["PS","PS","ZE","NS","NS","NM","NM"],["PS","ZE","NS","NM","NM","NM","NB"],["ZE","ZE","NM","NM","NM","NB","NB"]],
+  ki:[["NB","NB","NM","NM","NS","ZE","ZE"],["NB","NB","NM","NS","NS","ZE","ZE"],["NB","NM","NS","NS","ZE","PS","PS"],["NM","NM","NS","ZE","PS","PM","PM"],["NM","NS","ZE","PS","PS","PM","PB"],["ZE","ZE","PS","PS","PM","PB","PB"],["ZE","ZE","PS","PM","PM","PB","PB"]],
+  kd:[["PS","NS","NB","NB","NB","NM","PS"],["PS","NS","NB","NM","NM","NS","ZE"],["ZE","NS","NM","NM","NS","NS","ZE"],["ZE","NS","NS","NS","NS","NS","ZE"],["ZE","ZE","ZE","ZE","ZE","ZE","ZE"],["PB","NS","PS","PS","PS","PS","PB"],["PB","PM","PM","PM","PS","PS","PB"]],
+};
+const lvColor = {NB:"#C9DDF0",NM:"#DCE8F4",NS:"#EBF2F8",ZE:"#F1F4F3",PS:"#FBEEE3",PM:"#F7DDC8",PB:"#F2C7A6"};
+let fzKey="ph", ruleKey="kp";
+function lvIndex(val, scale){ const n=Math.max(-1,Math.min(1,val/scale)); return Math.round((n+1)*3); }
+function renderFuzzy(){
+  const p=P[fzKey], i=p.hist.length-1;
+  const scale=(p.hi-p.lo)/2;
+  const ei=lvIndex(p.err[i],scale), di=lvIndex(p.derr[i]*6,scale);
+  const m=[["Nilai sensor",fmt(p.v,p.dec),p.unit],["Error (e)",fmt(p.err[i],2),""],["Kp aktif",fmt(p.gk[i],2),`awal ${fmt(p.kp,2)}`],["Ki / Kd aktif",`${fmt(p.gi[i],2)} / ${fmt(p.gd[i],2)}`,""]];
+  document.getElementById("fzMetrics").innerHTML = m.map(x=>`<div class="metric"><span>${x[0]}</span><b class="num">${x[1]}<small>${x[2]}</small></b></div>`).join("");
+  lineChart(document.getElementById("errChart"),[{data:p.err,color:cssVar("--teal")},{data:p.derr,color:cssVar("--warn"),w:1.5}],{dec:2,xlabels:timeLabels(N,30)});
+  lineChart(document.getElementById("gainChart"),[
+    {data:p.gk,color:cssVar("--ph")},{data:p.gi.map(v=>v*10),color:cssVar("--water")},{data:p.gd,color:cssVar("--temp")},
+    {data:p.gk.map(()=>p.kp),color:cssVar("--ph"),dash:true,w:1}],{dec:2,xlabels:timeLabels(N,30)});
+  let h=`<div class="h"></div>`+LV.map(l=>`<div class="h">${l}</div>`).join("");
+  RB[ruleKey].forEach((row,r)=>{ h+=`<div class="h">${LV[r]}</div>`+row.map((v,c)=>`<div class="${r===ei&&c===di?"hit":""}" style="background:${lvColor[v]}">${v}</div>`).join(""); });
+  document.getElementById("rules").innerHTML=h;
+  const near=[[ei,di,.72],[Math.min(6,ei+1),di,.21],[ei,Math.max(0,di-1),.07]];
+  document.getElementById("activeRules").innerHTML = near.map(([r,c,w])=>`<tr><td>Jika e ${LV[r]} dan Δe ${LV[c]}, maka ΔKp ${RB.kp[r][c]}, ΔKi ${RB.ki[r][c]}, ΔKd ${RB.kd[r][c]}</td><td class="r num">${fmt(w,2)}</td></tr>`).join("");
+}
+
+/* ===================== RIWAYAT ===================== */
+const fmtDate = d => d.toLocaleDateString("id-ID",{day:"2-digit",month:"short"})+" "+hhmm(d);
+let histRows=[];
+function buildHist(){
+  histRows=[]; const t=now().getTime();
+  for(let i=0;i<20;i++){
+    const j=N-1-i*4; if(j<0)break;
+    const r={t:new Date(t-i*5*60000), ph:P.ph.hist[j], temp:P.temp.hist[j], do:P.do.hist[j], aer:Math.round(30+Math.random()*40), heat:Math.random()<.2, out:i===6||i===7, in:i===5||i===6};
+    histRows.push(r);
+  }
+  document.getElementById("histBody").innerHTML = histRows.map(r=>{
+    const st=["ph","temp","do"].map(k=>status(P[k],r[k])); const w=st.includes("bad")?"bad":st.includes("warn")?"warn":"ok";
+    return `<tr><td class="num">${fmtDate(r.t)}</td><td class="r num">${fmt(r.ph,2)}</td><td class="r num">${fmt(r.temp,1)}</td><td class="r num">${fmt(r.do,2)}</td><td class="r num">${r.aer}%</td><td>${r.heat?"Menyala":"Mati"}</td><td>${r.out?"Menyala":"Mati"}</td><td>${r.in?"Menyala":"Mati"}</td><td><span class="badge ${w}">${stLabel[w]}</span></td></tr>`;
+  }).join("");
+}
+document.getElementById("exportBtn").addEventListener("click",()=>{
+  const head="waktu,ph,suhu_c,do_mgl,aerator_pwm,heater,pompa_buang,pompa_isi\n";
+  const body=histRows.map(r=>[r.t.toISOString(),r.ph.toFixed(2),r.temp.toFixed(1),r.do.toFixed(2),r.aer,+r.heat,+r.out,+r.in].join(",")).join("\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([head+body],{type:"text/csv"})); a.download="riwayat-kolam-01.csv"; a.click();
+  toast("CSV diunduh");
+});
+document.getElementById("applyFilter").addEventListener("click",()=>{buildHist(); toast("Data diperbarui");});
+
+/* ===================== PENGUJIAN ===================== */
+let mqttRun=false, mqttS={sent:0,recv:0,d:[]};
+function renderMqtt(){
+  const loss=mqttS.sent-mqttS.recv, avg=mqttS.d.length? mqttS.d.reduce((a,b)=>a+b,0)/mqttS.d.length:0;
+  const rate=mqttS.sent? mqttS.recv/mqttS.sent*100:0;
+  const m=[["Paket dikirim",mqttS.sent,""],["Paket diterima",mqttS.recv,""],["Delay rata-rata",Math.round(avg),"ms"],["Success rate",fmt(rate,1),"%"]];
+  document.getElementById("mqttMetrics").innerHTML=m.map(x=>`<div class="metric"><span>${x[0]}</span><b class="num">${x[1]}<small>${x[2]}</small></b></div>`).join("")
+    + (loss?``:``);
+  const svg=document.getElementById("delayChart");
+  if(mqttS.d.length<2){ const W=svg.clientWidth||600,H=svg.clientHeight||240; svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+    svg.innerHTML=`<rect x="1" y="1" width="${W-2}" height="${H-2}" rx="10" fill="#F6F9F8" stroke="#D5DFDB" stroke-dasharray="4 4"/><text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:14px">Tekan Mulai sesi untuk merekam delay tiap paket dari ESP32.</text>`; return; }
+  lineChart(svg,[{data:mqttS.d.slice(-60),color:cssVar("--water"),fill:true}],{dec:0,min:0});
+}
+const mqttHist=[
+  ["10 Nov 2026 14.00","Lab Elektro Polibatam",1800,1796,118,4,"99,8"],
+  ["9 Nov 2026 09.30","Kolam (WiFi HP)",1800,1771,236,29,"98,4"],
+];
+function renderMqttHist(){ document.getElementById("mqttHist").innerHTML=mqttHist.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="r num">${r[2]}</td><td class="r num">${r[3]}</td><td class="r num">${r[4]} ms</td><td class="r num">${r[5]}</td><td class="r num">${r[6]}%</td></tr>`).join(""); }
+document.getElementById("mqttStart").addEventListener("click",e=>{
+  mqttRun=!mqttRun;
+  if(mqttRun){ mqttS={sent:0,recv:0,d:[]}; e.target.textContent="Hentikan sesi"; e.target.classList.add("danger"); toast("Sesi uji MQTT dimulai"); }
+  else { e.target.textContent="Mulai sesi"; e.target.classList.remove("danger");
+    const avg=Math.round(mqttS.d.reduce((a,b)=>a+b,0)/(mqttS.d.length||1));
+    mqttHist.unshift([fmtDate(now()),document.getElementById("lokasi").value,mqttS.sent,mqttS.recv,avg,mqttS.sent-mqttS.recv,fmt(mqttS.recv/(mqttS.sent||1)*100,1)]);
+    renderMqttHist(); toast("Sesi disimpan ke riwayat"); }
+  renderMqtt();
+});
+
+function stepResp(sp, start, k, z){ const out=[]; const w=k; for(let i=0;i<120;i++){const t=i/10; out.push(sp-(sp-start)*Math.exp(-z*w*t)*Math.cos(w*Math.sqrt(1-z*z)*t)+(Math.random()-.5)*0.05);} return out; }
+function renderResp(){
+  const f=stepResp(28,25.2,.9,.78), p=stepResp(28,25.2,.75,.42);
+  const xl=[[0,"0"],[30,"15"],[60,"30"],[90,"45"],[119,"60 mnt"]];
+  lineChart(document.getElementById("respChart"),[{data:f,color:cssVar("--teal"),w:2.2},{data:p,color:cssVar("--temp")},{data:f.map(()=>28),color:"#16332E",dash:true,w:1.2}],{dec:1,xlabels:xl});
+  const rows=[["Suhu","Fuzzy-PID","28,0 °C","25,2","28,05","1,8%","19,5 mnt","0,2%","ok"],["Suhu","PID","28,0 °C","25,2","27,91","7,4%","34,0 mnt","0,3%","ok"],
+    ["DO","Fuzzy-PID","5,0 mg/L","3,9","5,02","2,1%","4,2 mnt","0,4%","ok"],["DO","PID","5,0 mg/L","3,9","4,96","9,6%","7,8 mnt","0,8%","ok"],
+    ["pH","Fuzzy-PID","7,5","6,8","7,46","0,0%","26,0 mnt","0,5%","ok"],["pH","PID","7,5","6,8","7,41","3,3%","38,5 mnt","1,2%","warn"]];
+  document.getElementById("respBody").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="r num">${r[2]}</td><td class="r num">${r[3]}</td><td class="r num">${r[4]}</td><td class="r num">${r[5]}</td><td class="r num">${r[6]}</td><td class="r num">${r[7]}</td><td><span class="badge ${r[8]}">${r[8]==="ok"?"Stabil":"Belum stabil"}</span></td></tr>`).join("");
+}
+document.getElementById("respStart").addEventListener("click",()=>toast("Rekaman dimulai. Beri gangguan ke kolam sekarang."));
+
+/* ===================== PERANGKAT & LOG ===================== */
+function renderRaw(){
+  const rows=[["pH-4502C","GPIO34",Math.round(1900+P.ph.v*40),fmt(2.512+(7-P.ph.v)*0.177,3)+" V",fmt(P.ph.v,2)],
+    ["DS18B20","GPIO4","OneWire","—",fmt(P.temp.v,1)+" °C"],
+    ["DO DFRobot","GPIO35",Math.round(P.do.v*230),fmt(P.do.v*0.18,3)+" V",fmt(P.do.v,2)+" mg/L"]];
+  document.getElementById("rawBody").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="r num">${r[2]}</td><td class="r num">${r[3]}</td><td class="r num">${r[4]}</td></tr>`).join("");
+  document.getElementById("phV").textContent=fmt(3.03+Math.random()*0.02,3)+" V";
+}
+document.querySelectorAll(".test-act").forEach(b=>b.addEventListener("click",()=>{
+  if(state.mode!=="Manual"){toast("Ubah ke mode manual dulu untuk tes aktuator.");return;}
+  const n=b.closest("tr").firstElementChild.textContent; sendCmd("tes",`${n} 5 detik`);
+}));
+document.getElementById("calPh4").addEventListener("click",e=>{e.target.closest("li").classList.add("done"); e.target.className="btn ghost"; e.target.textContent="Ulangi"; toast("Titik pH 4 tersimpan");});
+document.getElementById("rebootBtn").addEventListener("click",()=>sendCmd("reboot","Mulai ulang ESP32"));
+
+const logs=[
+  ["12 Nov 10.42","ESP32","Pompa isi berhenti","pH 7,48, durasi 3 mnt 10 dtk"],
+  ["12 Nov 10.31","ESP32","Ganti air dimulai","pH 6,92 di bawah batas 7,0"],
+  ["12 Nov 09.58","ESP32","Aerator naik","PWM 46% → 60%, DO 4,8 mg/L"],
+  ["12 Nov 08.15","admin","Ubah setpoint","Suhu 29 → 28 °C"],
+  ["12 Nov 08.14","admin","Ubah metode","PID → Fuzzy-PID"],
+  ["12 Nov 07.02","Broker","ESP32 terhubung","Terputus 12 detik"],
+  ["12 Nov 07.01","Broker","ESP32 terputus","Last will diterima"],
+  ["11 Nov 22.10","admin","Masuk ke panel","dari 192.168.1.20"],
+];
+function renderLog(){ document.getElementById("logBody").innerHTML=logs.slice(0,30).map(l=>`<tr><td class="num">${l[0]}</td><td>${l[1]}</td><td>${l[2]}</td><td>${l[3]}</td></tr>`).join(""); }
+
+/* ===================== NAVIGASI & UMUM ===================== */
+const pages={};
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".nav button").forEach(x=>x.removeAttribute("aria-current"));
+  b.setAttribute("aria-current","page");
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-"+b.dataset.page).classList.add("active");
+  window.scrollTo({top:0});
+  redrawVisible();
+}));
+function redrawVisible(){
+  const id=document.querySelector(".page.active").id;
+  if(id==="page-ringkasan"){renderCards();renderTrend();}
+  if(id==="page-fuzzy")renderFuzzy();
+  if(id==="page-pengujian"){renderMqtt();renderResp();}
+}
+let tt; function toast(msg){const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),2600);}
+
+bindSeg("trendSeg",b=>{trendKey=b.dataset.k;renderTrend();});
+bindSeg("fzSeg",b=>{fzKey=b.dataset.k;renderFuzzy();});
+bindSeg("ruleSeg",b=>{ruleKey=b.dataset.k;renderFuzzy();});
+bindSeg("modeSeg",b=>{state.mode=b.dataset.v; document.getElementById("chipMode").textContent=state.mode; sendCmd("mode",state.mode); renderOverrides();});
+bindSeg("metodeSeg",b=>{state.metode=b.dataset.v; document.getElementById("chipMetode").textContent=state.metode; sendCmd("metode",state.metode);});
+bindSeg("testSeg",b=>{const m=b.dataset.k==="mqtt"; document.getElementById("test-mqtt").hidden=!m; document.getElementById("test-respon").hidden=m; redrawVisible();});
+document.getElementById("saveTuning").addEventListener("click",()=>sendCmd("tuning","Setpoint & gain 3 parameter"));
+
+/* tick simulasi tiap 2 detik */
+function tick(){
+  for(const k in P){
+    const p=P[k], last=p.hist[p.hist.length-1];
+    let v = last + (p.sp-last)*0.04 + (Math.random()-.5)*(p.max-p.min)*0.01;
+    p.v=v; p.hist.push(v); p.hist.shift();
+    const e=p.sp-v, pe=p.err[p.err.length-1], s=Math.min(1,Math.abs(e)/((p.hi-p.lo)/2));
+    p.err.push(e); p.err.shift(); p.derr.push(e-pe); p.derr.shift();
+    p.gk.push(p.kp*(1+.6*s)); p.gk.shift(); p.gi.push(p.ki*(1-.4*s)); p.gi.shift(); p.gd.push(p.kd*(1+.3*s)); p.gd.shift();
+  }
+  if(state.mode==="Otomatis"){ A[0].pwm=Math.max(20,Math.min(90,Math.round(46+(P.do.sp-P.do.v)*40))); A[1].on=P.temp.v<P.temp.sp-.4; }
+  state.seq++; const d=90+Math.round(Math.random()*80+(Math.random()<.05?200:0)); state.delays.push(d); if(state.delays.length>30)state.delays.shift();
+  if(mqttRun){ mqttS.sent++; if(Math.random()>.004){mqttS.recv++; mqttS.d.push(d);} }
+  const rssi=-55-Math.round(Math.random()*8);
+  document.getElementById("devSeq").textContent=state.seq.toLocaleString("id-ID");
+  document.getElementById("devDelay").textContent=Math.round(state.delays.reduce((a,b)=>a+b,0)/state.delays.length)+" ms";
+  document.getElementById("devRssi").textContent=rssi+" dBm"; document.getElementById("devRssi2").textContent=rssi+" dBm";
+  document.getElementById("chipLast").textContent=hhmmss();
+  renderHero(); renderActs(); renderRaw(); redrawVisible();
+}
+
+renderEvents(); renderActs(); renderOverrides(); renderTuning(); renderCmds(); buildHist(); renderMqttHist(); renderLog(); renderRaw(); renderHero(); redrawVisible();
+const d0=new Date(); document.getElementById("fTo").value=new Date(d0-d0.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+document.getElementById("fFrom").value=new Date(d0-864e5-d0.getTimezoneOffset()*6e4).toISOString().slice(0,16);
+setInterval(tick,2000);
+window.addEventListener("resize",redrawVisible);
+</script>
+</body>
+</html>
