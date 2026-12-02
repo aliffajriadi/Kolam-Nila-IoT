@@ -1,0 +1,167 @@
+// Sementara SQLite. Untuk MySQL: ganti provider = "mysql" dan DATABASE_URL, lalu `pnpm db:migrate`
+// (hapus folder migrations lama dulu karena SQL-nya spesifik SQLite).
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Device {
+  id        String   @id
+  name      String
+  createdAt DateTime @default(now())
+}
+
+model SensorReading {
+  id         Int      @id @default(autoincrement())
+  deviceId   String
+  seq        Int
+  ts         DateTime
+  receivedAt DateTime
+  delayMs    Int
+  ph         Float?
+  suhu       Float?
+  do         Float?
+
+  @@index([deviceId, ts])
+}
+
+model ActuatorReading {
+  id         Int      @id @default(autoincrement())
+  deviceId   String
+  seq        Int
+  ts         DateTime
+  receivedAt DateTime
+  aerator    Float
+  heater     Int
+  pompaBuang Int
+  pompaIsi   Int
+
+  @@index([deviceId, ts])
+}
+
+model ControlReading {
+  id         Int      @id @default(autoincrement())
+  deviceId   String
+  seq        Int
+  ts         DateTime
+  receivedAt DateTime
+  mode       String
+  metode     String
+  param      String
+  sp         Float
+  pv         Float?
+  e          Float
+  de         Float
+  kp         Float
+  ki         Float
+  kd         Float
+  u          Float
+
+  @@index([deviceId, param, ts])
+}
+
+model DeviceStatusLog {
+  id       Int      @id @default(autoincrement())
+  deviceId String
+  online   Boolean
+  fw       String?
+  ip       String?
+  rssi     Int?
+  uptimeS  Int?
+  heap     Int?
+  at       DateTime @default(now())
+
+  @@index([deviceId, at])
+}
+
+model Command {
+  id        String    @id
+  deviceId  String
+  type      String
+  data      Json
+  status    String // pending | ok | rejected | timeout
+  msg       String?
+  createdBy String
+  createdAt DateTime  @default(now())
+  ackAt     DateTime?
+  latencyMs Int?
+
+  @@index([deviceId, createdAt])
+}
+
+model ControlSetting {
+  deviceId  String
+  param     String
+  sp        Float?
+  kp        Float?
+  ki        Float?
+  kd        Float?
+  updatedAt DateTime @updatedAt
+
+  @@id([deviceId, param])
+}
+
+model Threshold {
+  param   String @id
+  safeMin Float
+  safeMax Float
+  warnMin Float
+  warnMax Float
+}
+
+model MqttTestSession {
+  id          Int       @id @default(autoincrement())
+  deviceId    String
+  location    String
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  sent        Int       @default(0)
+  received    Int       @default(0)
+  lost        Int       @default(0)
+  avgDelayMs  Float?
+  minDelayMs  Int?
+  maxDelayMs  Int?
+  successRate Float?
+}
+
+model ResponseTest {
+  id                  Int       @id @default(autoincrement())
+  deviceId            String
+  param               String
+  metode              String
+  sp                  Float
+  band                Float
+  startedAt           DateTime  @default(now())
+  endedAt             DateTime?
+  initialValue        Float?
+  finalValue          Float?
+  overshootPct        Float?
+  settlingTimeS       Float?
+  steadyStateErrorPct Float?
+  status              String // running | stable | not_stable
+
+  @@index([deviceId, param, metode])
+}
+
+model ActivityLog {
+  id     Int      @id @default(autoincrement())
+  at     DateTime @default(now())
+  source String // user | device | broker | system
+  actor  String?
+  event  String
+  detail String?
+
+  @@index([at])
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}

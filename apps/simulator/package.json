@@ -1,0 +1,15 @@
+{
+  "name": "@kolam/simulator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sim": "tsx src/index.ts",
+    "broker": "tsx src/broker.ts"
+  },
+  "dependencies": {
+    "@kolam/shared": "workspace:*",
+    "aedes": "^1.2.0",
+    "mqtt": "^5.17.0"
+  }
+}
