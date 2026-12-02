@@ -14,6 +14,12 @@ Base URL: `http://<host>:4000/api`
 ### `POST /auth/login`
 Body `{ "username": "admin", "password": "..." }` → `{ data: { token, username } }` + set cookie `token` (berlaku 7 hari).
 
+### `POST /auth/logout` (publik)
+Menghapus cookie `token`.
+
+### `GET /auth/me`
+`{ data: { username } }` — dipakai panel untuk cek sesi login.
+
 ## Ringkasan & realtime
 
 ### `GET /devices/:id/latest`

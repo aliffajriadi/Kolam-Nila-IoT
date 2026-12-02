@@ -5,7 +5,7 @@ menyediakan REST API + SSE untuk web panel, mengirim perintah ke ESP32 (dengan A
 metrik pengujian (uji komunikasi MQTT, uji respon kontrol) untuk laporan TA.
 
 ```
-apps/server       Fastify + MQTT client + job (satu proses)
+apps/server       Fastify + MQTT client + job (satu proses) + web panel (public/)
 apps/simulator    simulator ESP32 + broker MQTT dev (aedes)
 packages/shared   konstanta topic, schema zod, tipe TS
 packages/db       Prisma schema, migrasi, seed
@@ -36,6 +36,10 @@ pnpm broker                   # broker MQTT dev di :1883 (lewati jika sudah ada 
 pnpm dev                      # server di http://localhost:4000
 pnpm sim                      # simulator ESP32
 ```
+
+Web panel: buka **http://localhost:4000** lalu login dengan `ADMIN_USERNAME`/`ADMIN_PASSWORD`.
+Panel disajikan oleh server yang sama (`apps/server/public/`), memakai REST API + SSE di atas.
+`docs/panel-kolam-nila.html` tetap sebagai desain statis (data dummy).
 
 Opsi simulator (setelah `pnpm sim`):
 

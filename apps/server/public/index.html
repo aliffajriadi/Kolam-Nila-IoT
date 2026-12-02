@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Kolam Nila</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pond:#0E2A26;      /* sidebar, ink gelap */
+  --ink:#16332E;
+  --muted:#5D7570;
+  --line:#D5DFDB;
+  --bg:#EDF2EF;
+  --paper:#FFFFFF;
+  --teal:#0F6E64;
+  --teal-soft:#DCEDE9;
+  --water:#2B86B5;
+  --ok:#2E9466;
+  --warn:#C98A12;
+  --bad:#C2413A;
+  --ph:#7A5BC2;
+  --temp:#D9672C;
+  --do:#2B86B5;
+  --r-lg:18px; --r-md:12px; --r-sm:8px;
+  --display:"Bricolage Grotesque", "Segoe UI", sans-serif;
+  --body:"IBM Plex Sans", "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--body);font-size:15px;line-height:1.5;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- layout ---------- */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.side{background:var(--pond);color:#CFE2DC;padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 6px}
+.brand svg{flex:none}
+.brand b{font-family:var(--display);font-size:19px;color:#fff;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+.brand small{display:block;font-size:12px;color:#8FB0A8}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r-sm);color:#B9D0CA;font-size:14.5px}
+.nav button:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav button[aria-current="page"]{background:#18413B;color:#fff;font-weight:600}
+.nav button:focus-visible{outline:2px solid #7FD3C3}
+.nav svg{width:18px;height:18px;flex:none;opacity:.85}
+.side-foot{margin-top:auto;font-size:13px;padding:12px;border-radius:var(--r-md);background:#132F2B;color:#9DB9B2}
+.side-foot strong{color:#fff;font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+.dot.off{background:var(--bad)}
+
+.main{padding:26px 32px 48px;min-width:0}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.topbar h1{font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:-.02em;margin:0}
+.topbar p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:13px;color:var(--ink)}
+.chip b{font-weight:600}
+
+.page{display:none}
+.page.active{display:block}
+.grid{display:grid;gap:16px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g-main{grid-template-columns:minmax(0,2fr) minmax(280px,1fr);align-items:start}
+.chart.tall{height:330px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);padding:18px 20px}
+.panel h2{font-family:var(--display);font-size:17px;font-weight:700;margin:0 0 4px;letter-spacing:-.01em}
+.panel .sub{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.panel-head .sub{margin:0}
+.stack{display:flex;flex-direction:column;gap:16px}
+
+/* ---------- hero kondisi kolam ---------- */
+.hero{position:relative;overflow:hidden;border-radius:var(--r-lg);background:linear-gradient(180deg,#123A34 0%,#0E2A26 100%);color:#fff;padding:26px 28px 70px;margin-bottom:16px}
+.hero h2{font-family:var(--display);font-weight:800;font-size:clamp(26px,3.4vw,40px);line-height:1.08;letter-spacing:-.025em;margin:0 0 8px;max-width:22ch}
+.hero p{margin:0;color:#B7D3CC;max-width:60ch}
+.hero .meta{display:flex;gap:22px;margin-top:18px;flex-wrap:wrap;font-size:14px;color:#CFE5DF}
+.hero .meta b{color:#fff;font-weight:600}
+.hero .waves{position:absolute;left:0;right:0;bottom:0;height:64px}
+.hero .waves path{animation:drift 9s linear infinite}
+.hero .waves path:nth-child(2){animation-duration:14s;animation-direction:reverse}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-400px)}}
+@media (prefers-reduced-motion:reduce){.hero .waves path{animation:none}}
+.hero.warn{background:linear-gradient(180deg,#4A3A10 0%,#2F2508 100%)}
+.hero.bad{background:linear-gradient(180deg,#53201C 0%,#341311 100%)}
+
+/* ---------- kartu parameter ---------- */
+.param{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);padding:18px 20px 16px;position:relative}
+.param::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
+.param-top{display:flex;justify-content:space-between;align-items:center}
+.param-name{font-weight:600;font-size:14.5px}
+.badge{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px}
+.badge.ok{background:#E1F2E9;color:#1E6E49}
+.badge.warn{background:#FBF0D6;color:#8A5E07}
+.badge.bad{background:#F8E0DE;color:#9A2D27}
+.badge.idle{background:#EDF1F0;color:#5D7570}
+.reading{font-family:var(--display);font-weight:700;font-size:52px;letter-spacing:-.03em;line-height:1;margin:14px 0 2px}
+.reading small{font-family:var(--body);font-size:16px;font-weight:500;color:var(--muted);margin-left:4px;letter-spacing:0}
+.param-info{color:var(--muted);font-size:13.5px}
+.ruler{position:relative;height:30px;margin:16px 0 4px}
+.ruler .track{position:absolute;left:0;right:0;top:11px;height:8px;border-radius:4px;background:#F1D9D7}
+.ruler .warnband{position:absolute;top:11px;height:8px;background:#F6E6BE}
+.ruler .okband{position:absolute;top:11px;height:8px;background:#CDEBDC}
+.ruler .sp{position:absolute;top:6px;width:2px;height:18px;background:var(--ink);opacity:.55}
+.ruler .mark{position:absolute;top:2px;width:14px;height:26px;margin-left:-7px;border-radius:7px;background:var(--c);border:3px solid #fff;box-shadow:0 1px 3px rgba(14,42,38,.35);transition:left .6s ease}
+.ruler-scale{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.spark{margin-top:10px;height:38px;width:100%}
+
+/* ---------- aktuator ---------- */
+.act-list{display:flex;flex-direction:column}
+.act{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.act:first-child{border-top:0;padding-top:2px}
+.act-ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--teal-soft);color:var(--teal)}
+.act-ic.off{background:#EEF1F0;color:#8BA19C}
+.act-name{font-weight:600;font-size:14.5px}
+.act-sub{font-size:12.5px;color:var(--muted)}
+.state{font-size:13px;font-weight:600}
+.state.on{color:var(--teal)}
+.state.offs{color:#8BA19C}
+.bar{height:6px;border-radius:3px;background:#E6EEEB;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--do);transition:width .6s}
+
+/* ---------- daftar kecil ---------- */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;font-size:14px;margin:0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;text-align:right;font-weight:500}
+.events{list-style:none;margin:0;padding:0;font-size:14px}
+.events li{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.events li:first-child{border-top:0}
+.events time{color:var(--muted);font-size:13px}
+
+/* ---------- chart ---------- */
+.chart{width:100%;height:240px;display:block}
+.chart text{font-family:var(--body);font-size:11px;fill:#7E938E}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:3px;border-radius:2px;background:var(--c);margin-right:6px;vertical-align:3px}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+
+/* ---------- kontrol ---------- */
+.seg{display:inline-flex;background:#E6EEEB;border-radius:10px;padding:3px;gap:2px}
+.seg button{all:unset;cursor:pointer;padding:7px 14px;border-radius:8px;font-size:14px;font-weight:500;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(14,42,38,.12)}
+.seg button:focus-visible{outline:2px solid var(--water)}
+.field{display:flex;flex-direction:column;gap:5px;font-size:13.5px}
+.field label{color:var(--muted);font-weight:500}
+.input{border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;background:#fff;width:100%}
+.input:disabled{background:#F3F6F5;color:#93A6A1}
+.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.row > .field{flex:1;min-width:110px}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 16px;border-radius:var(--r-sm);background:var(--teal);color:#fff;font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{background:#0C5C53}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:#F3F7F5}
+.btn.danger{background:var(--bad)}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+.note{font-size:13px;color:var(--muted);background:#F3F7F5;border-radius:var(--r-sm);padding:10px 12px;margin:12px 0 0}
+.note.warn{background:#FBF3DF;color:#7A5408}
+
+.switch{position:relative;width:44px;height:24px;flex:none}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch span{position:absolute;inset:0;border-radius:12px;background:#CBD7D3;cursor:pointer;transition:background .2s}
+.switch span::after{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch input:checked + span{background:var(--teal)}
+.switch input:checked + span::after{transform:translateX(20px)}
+.switch input:disabled + span{opacity:.5;cursor:not-allowed}
+.switch input:focus-visible + span{outline:2px solid var(--water);outline-offset:2px}
+.override{display:grid;grid-template-columns:1fr auto;gap:10px 14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+input[type=range]{accent-color:var(--teal);width:100%}
+
+/* ---------- tabel ---------- */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #E8EEEC;white-space:nowrap}
+tbody tr:hover{background:#F6F9F8}
+td.r,th.r{text-align:right}
+
+/* ---------- rule base ---------- */
+.rules{display:grid;grid-template-columns:44px repeat(7,1fr);gap:3px;font-size:12px;text-align:center}
+.rules div{padding:7px 0;border-radius:5px;font-weight:600}
+.rules .h{background:none;color:var(--muted);font-weight:600}
+.rules .hit{outline:2px solid var(--ink);outline-offset:-2px}
+
+.metric-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.metric{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px}
+.metric span{display:block;font-size:12.5px;color:var(--muted)}
+.metric b{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:-.02em}
+.metric b small{font-family:var(--body);font-size:13px;color:var(--muted);font-weight:500;margin-left:3px}
+
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.steps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;background:var(--teal-soft);color:var(--teal)}
+.steps li.done::before{content:"✓";background:var(--teal);color:#fff}
+
+.toast{position:fixed;right:24px;bottom:24px;background:var(--pond);color:#fff;padding:12px 16px;border-radius:var(--r-md);font-size:14px;box-shadow:0 8px 24px rgba(14,42,38,.25);transform:translateY(20px);opacity:0;transition:.25s;pointer-events:none;max-width:340px}
+.toast.show{transform:none;opacity:1}
+.login{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:20;padding:16px}
+.login[hidden]{display:none}
+.login form{width:min(360px,100%)}
+.linkbtn{all:unset;cursor:pointer;color:#7FD3C3;text-decoration:underline;font-size:12.5px}
+.linkbtn:focus-visible{outline:2px solid #7FD3C3}
+
+@media (max-width:1100px){.g3{grid-template-columns:1fr 1fr}.g-main{grid-template-columns:1fr}.metric-row{grid-template-columns:1fr 1fr}}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;min-width:0;height:auto;padding:14px 12px;gap:12px}
+  .nav{flex-direction:row;overflow-x:auto;gap:4px}
+  .nav button{white-space:nowrap}
+  .side-foot{display:none}
+  .main{padding:18px 16px 40px}
+  .g3,.g2{grid-template-columns:1fr}
+  .reading{font-size:44px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="side">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#18413B"/><path d="M7 19c3-3 6-3 9 0s6 3 9 0" stroke="#7FD3C3" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M7 24c3-3 6-3 9 0s6 3 9 0" stroke="#3E9C8D" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M12 12.5c2.5-3 7-3 9.5 0-2.5 3-7 3-9.5 0z M21.5 12.5l3-2v4z" fill="#fff"/></svg>
+    <div><b>Kolam Nila</b><small>Panel kontrol kualitas air</small></div>
+  </div>
+  <nav class="nav" aria-label="Menu utama">
+    <button data-page="ringkasan" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Ringkasan</button>
+    <button data-page="kontrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Kontrol</button>
+    <button data-page="fuzzy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20 8 6l4 8 4-6 6 12"/></svg>Fuzzy-PID</button>
+    <button data-page="riwayat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Riwayat data</button>
+    <button data-page="pengujian"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/></svg>Pengujian</button>
+    <button data-page="perangkat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Perangkat</button>
+    <button data-page="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log aktivitas</button>
+    <button data-page="pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15.1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.3 8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.1V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Pengaturan</button>
+  </nav>
+  <div class="side-foot">
+    <div><span class="dot off" id="sideDot"></span><strong id="sideStatus">ESP32 —</strong></div>
+    <div style="margin-top:4px" id="sideMqtt">Broker —</div>
+    <div>Masuk sebagai <strong id="sideUser">—</strong> · <button class="linkbtn" id="logoutBtn">Keluar</button></div>
+  </div>
+</aside>
+
+<main class="main">
+
+<!-- ================= RINGKASAN ================= -->
+<section class="page active" id="page-ringkasan" aria-labelledby="t-ringkasan">
+  <div class="topbar">
+    <div><h1 id="t-ringkasan">Ringkasan</h1><p>Kolam 01 · data diperbarui tiap 2 detik</p></div>
+    <div class="chips">
+      <span class="chip">Mode <b id="chipMode">—</b></span>
+      <span class="chip">Metode <b id="chipMetode">—</b></span>
+      <span class="chip">Data terakhir <b class="num" id="chipLast">—</b></span>
+    </div>
+  </div>
+
+  <div class="hero" id="hero">
+    <h2 id="heroTitle">Memuat data…</h2>
+    <p id="heroText"></p>
+    <div class="meta">
+      <span>Aktuator aktif <b id="heroAct">—</b></span>
+      <span>Waktu nyala ESP32 <b class="num" id="heroUp">—</b></span>
+    </div>
+    <svg class="waves" viewBox="0 0 1600 64" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 30 Q100 10 200 30 T400 30 T600 30 T800 30 T1000 30 T1200 30 T1400 30 T1600 30 V64 H0Z" fill="rgba(127,211,195,.18)"/>
+      <path d="M0 40 Q100 22 200 40 T400 40 T600 40 T800 40 T1000 40 T1200 40 T1400 40 T1600 40 V64 H0Z" fill="rgba(127,211,195,.28)"/>
+    </svg>
+  </div>
+
+  <div class="grid g3" id="paramCards"></div>
+
+  <div class="grid g-main" style="margin-top:16px">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Tren 30 menit terakhir</h2><p class="sub">Nilai sensor terhadap setpoint</p></div>
+        <div class="seg" role="group" aria-label="Pilih parameter grafik" id="trendSeg">
+          <button aria-pressed="true" data-k="ph">pH</button>
+          <button aria-pressed="false" data-k="suhu">Suhu</button>
+          <button aria-pressed="false" data-k="do">DO</button>
+        </div>
+      </div>
+      <svg class="chart tall" id="trendChart" role="img" aria-label="Grafik tren parameter"></svg>
+      <div class="legend" id="trendLegend"></div>
+    </div>
+
+    <div class="stack">
+      <div class="panel">
+        <h2>Aktuator</h2>
+        <p class="sub">Status terakhir yang dilaporkan ESP32</p>
+        <div class="act-list" id="actList"></div>
+      </div>
+      <div class="panel">
+        <h2>Perangkat</h2>
+        <dl class="kv" style="margin-top:10px">
+          <dt>Status</dt><dd><span class="dot off" id="devDot"></span><span id="devStatus">—</span></dd>
+          <dt>Sinyal WiFi</dt><dd class="num" id="devRssi">—</dd>
+          <dt>Firmware</dt><dd id="devFw">—</dd>
+          <dt>Nomor paket (seq)</dt><dd class="num" id="devSeq">—</dd>
+          <dt>Delay rata-rata</dt><dd class="num" id="devDelay">—</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h2>Kejadian terbaru</h2>
+    <ul class="events" id="eventList" style="margin-top:8px"></ul>
+  </div>
+</section>
+
+<!-- ================= KONTROL ================= -->
+<section class="page" id="page-kontrol" aria-labelledby="t-kontrol">
+  <div class="topbar"><div><h1 id="t-kontrol">Kontrol</h1><p>Setiap perubahan dikirim ke ESP32 dan menunggu konfirmasi</p></div></div>
+
+  <div class="grid g2">
+    <div class="panel">
+      <h2>Mode sistem</h2>
+      <p class="sub">Otomatis: aktuator diatur algoritma. Manual: aktuator diatur dari panel ini.</p>
+      <div class="seg" role="group" aria-label="Mode sistem" id="modeSeg">
+        <button aria-pressed="false" data-v="auto">Otomatis</button>
+        <button aria-pressed="false" data-v="manual">Manual</button>
+      </div>
+      <h2 style="margin-top:22px">Metode kontrol</h2>
+      <p class="sub">Dipakai saat mode otomatis. Ganti ke PID untuk pengujian pembanding.</p>
+      <div class="seg" role="group" aria-label="Metode kontrol" id="metodeSeg">
+        <button aria-pressed="false" data-v="fuzzy-pid">Fuzzy-PID</button>
+        <button aria-pressed="false" data-v="pid">PID</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Kendali manual</h2>
+      <p class="sub" id="manualHint">Aktif hanya di mode manual.</p>
+      <div id="overrides"></div>
+      <p class="note warn" id="manualWarn" hidden>Mode manual aktif. Algoritma berhenti mengatur aktuator sampai mode dikembalikan ke otomatis.</p>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <div class="panel-head">
+      <div><h2>Setpoint dan gain awal PID</h2><p class="sub">Gain awal dari Ziegler-Nichols. Saat Fuzzy-PID aktif, gain diperbarui otomatis dari nilai ini.</p></div>
+      <button class="btn" id="saveTuning">Kirim ke perangkat</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Parameter</th><th>Setpoint</th><th>Batas aman bawah</th><th>Batas aman atas</th><th>Kp</th><th>Ki</th><th>Kd</th><th>Aktuator</th></tr></thead>
+        <tbody id="tuningBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h2>Perintah terkirim</h2>
+    <p class="sub">Perintah dianggap berhasil setelah ESP32 membalas konfirmasi</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Waktu</th><th>Perintah</th><th>Isi</th><th>Status</th><th class="r">Waktu balas</th></tr></thead>
+      <tbody id="cmdBody"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ================= FUZZY-PID ================= -->
+<section class="page" id="page-fuzzy" aria-labelledby="t-fuzzy">
+  <div class="topbar">
+    <div><h1 id="t-fuzzy">Fuzzy-PID</h1><p>Bukti penyesuaian gain PID secara otomatis</p></div>
+    <div class="seg" role="group" aria-label="Parameter" id="fzSeg">
+      <button aria-pressed="true" data-k="ph">pH</button>
+      <button aria-pressed="false" data-k="suhu">Suhu</button>
+      <button aria-pressed="false" data-k="do">DO</button>
+    </div>
+  </div>
+
+  <div class="metric-row" id="fzMetrics"></div>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="panel">
+      <h2>Error dan perubahan error</h2>
+      <p class="sub">Masukan logika fuzzy: e = setpoint − nilai sensor, Δe = e sekarang − e sebelumnya</p>
+      <svg class="chart" id="errChart" role="img" aria-label="Grafik error"></svg>
+      <div class="legend"><span style="--c:var(--teal)">Error (e)</span><span style="--c:var(--warn)">Δe</span></div>
+    </div>
+    <div class="panel">
+      <h2>Gain PID dari waktu ke waktu</h2>
+      <p class="sub">Garis putus-putus adalah gain awal</p>
+      <svg class="chart" id="gainChart" role="img" aria-label="Grafik gain"></svg>
+      <div class="legend"><span style="--c:var(--ph)">Kp</span><span style="--c:var(--water)">Ki (×10)</span><span style="--c:var(--temp)">Kd</span></div>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Basis aturan</h2><p class="sub">Kotak bergaris adalah aturan yang paling kuat aktif saat ini</p></div>
+        <div class="seg" role="group" aria-label="Keluaran" id="ruleSeg">
+          <button aria-pressed="true" data-k="kp">ΔKp</button>
+          <button aria-pressed="false" data-k="ki">ΔKi</button>
+          <button aria-pressed="false" data-k="kd">ΔKd</button>
+        </div>
+      </div>
+      <div class="rules" id="rules"></div>
+      <p class="note">Baris = error (e), kolom = Δe. NB sampai PB: Negative Big sampai Positive Big.</p>
+    </div>
+    <div class="panel">
+      <h2>Aturan aktif</h2>
+      <p class="sub">Perkiraan panel dari e dan Δe terakhir (fungsi keanggotaan segitiga)</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Aturan</th><th class="r">Kekuatan</th></tr></thead>
+        <tbody id="activeRules"></tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RIWAYAT ================= -->
+<section class="page" id="page-riwayat" aria-labelledby="t-riwayat">
+  <div class="topbar"><div><h1 id="t-riwayat">Riwayat data</h1><p>Data tersimpan di database untuk analisis</p></div>
+    <button class="btn" id="exportBtn">Unduh CSV</button></div>
+  <div class="panel">
+    <div class="row">
+      <div class="field"><label for="fFrom">Dari</label><input class="input" type="datetime-local" id="fFrom"></div>
+      <div class="field"><label for="fTo">Sampai</label><input class="input" type="datetime-local" id="fTo"></div>
+      <div class="field"><label for="fInt">Interval</label><select class="input" id="fInt"><option>Per data</option><option>Rata-rata 1 menit</option><option selected>Rata-rata 5 menit</option><option>Rata-rata 1 jam</option></select></div>
+      <div class="field"><label for="fType">Jenis data</label><select class="input" id="fType"><option>Sensor</option><option>Aktuator</option><option>Kontrol (error & gain)</option></select></div>
+      <button class="btn ghost" id="applyFilter">Tampilkan</button>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <div class="table-wrap"><table>
+      <thead id="histHead"></thead>
+      <tbody id="histBody"></tbody>
+    </table></div>
+    <p class="note">Menampilkan 20 baris terbaru dari <b class="num" id="histCount">0</b> baris. CSV berisi semua baris pada rentang yang dipilih.</p>
+  </div>
+</section>
+
+<!-- ================= PENGUJIAN ================= -->
+<section class="page" id="page-pengujian" aria-labelledby="t-pengujian">
+  <div class="topbar"><div><h1 id="t-pengujian">Pengujian</h1><p>Hasil langsung mengisi tabel pengujian di laporan</p></div>
+    <div class="seg" role="group" aria-label="Jenis pengujian" id="testSeg">
+      <button aria-pressed="true" data-k="mqtt">Komunikasi MQTT</button>
+      <button aria-pressed="false" data-k="respon">Respon kontrol</button>
+    </div>
+  </div>
+
+  <div id="test-mqtt">
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Sesi uji MQTT</h2><p class="sub">Dihitung dari nomor urut dan waktu kirim di setiap paket</p></div>
+        <div class="row">
+          <div class="field" style="min-width:160px"><label for="lokasi">Lokasi uji</label><input class="input" id="lokasi" value="Lab Elektro Polibatam"></div>
+          <button class="btn" id="mqttStart">Mulai sesi</button>
+        </div>
+      </div>
+      <div class="metric-row" id="mqttMetrics"></div>
+      <svg class="chart" id="delayChart" style="margin-top:14px" role="img" aria-label="Grafik delay"></svg>
+      <div class="legend"><span style="--c:var(--water)">Delay per paket (ms)</span></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Riwayat sesi</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Tanggal uji</th><th>Lokasi</th><th class="r">Dikirim</th><th class="r">Diterima</th><th class="r">Delay rata-rata</th><th class="r">Packet loss</th><th class="r">Success rate</th></tr></thead>
+        <tbody id="mqttHist"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div id="test-respon" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h2>Uji respon terhadap gangguan</h2><p class="sub">Beri gangguan ke kolam, lalu sistem mencatat respon sampai stabil</p></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="rParam">Parameter</label><select class="input" id="rParam"><option>pH</option><option selected>Suhu</option><option>DO</option></select></div>
+        <div class="field"><label for="rMetode">Metode</label><select class="input" id="rMetode"><option>Fuzzy-PID</option><option>PID</option></select></div>
+        <div class="field"><label for="rSp">Setpoint</label><input class="input" id="rSp" value="28" inputmode="decimal"></div>
+        <div class="field"><label for="rBand">Toleransi stabil</label><select class="input" id="rBand"><option>±2%</option><option selected>±5%</option></select></div>
+        <button class="btn" id="respStart">Mulai rekam</button>
+      </div>
+      <svg class="chart" id="respChart" style="margin-top:16px" role="img" aria-label="Grafik respon"></svg>
+      <div class="legend"><span style="--c:var(--teal)">Fuzzy-PID</span><span style="--c:var(--temp)">PID</span><span class="dash" style="--c:var(--ink)">Setpoint</span></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Hasil pengujian</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Parameter</th><th>Metode</th><th class="r">Setpoint</th><th class="r">Nilai awal</th><th class="r">Nilai akhir</th><th class="r">Overshoot</th><th class="r">Settling time</th><th class="r">Steady-state error</th><th>Status</th></tr></thead>
+        <tbody id="respBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PERANGKAT ================= -->
+<section class="page" id="page-perangkat" aria-labelledby="t-perangkat">
+  <div class="topbar"><div><h1 id="t-perangkat">Perangkat</h1><p>Kalibrasi sensor, tes aktuator, dan info ESP32</p></div></div>
+  <div class="grid g2">
+    <div class="panel">
+      <h2>Kalibrasi sensor pH</h2>
+      <p class="sub">Dua titik dengan larutan buffer. Celupkan probe dan tunggu nilai tegangan stabil.</p>
+      <p class="note warn">Belum tersedia: kontrak MQTT belum punya perintah kalibrasi.</p>
+      <ol class="steps">
+        <li><span>Bilas probe dengan air bersih</span><span></span></li>
+        <li><span>Celup ke buffer pH 7</span><button class="btn ghost" aria-disabled="true">Simpan titik</button></li>
+        <li><span>Celup ke buffer pH 4 <br><small class="param-info">Tegangan sekarang <b class="num" id="phV">—</b></small></span><button class="btn" id="calPh4" aria-disabled="true">Simpan titik</button></li>
+        <li><span>Simpan kalibrasi ke perangkat</span><button class="btn ghost" aria-disabled="true">Simpan</button></li>
+      </ol>
+    </div>
+    <div class="panel">
+      <h2>Pembacaan mentah</h2>
+      <p class="sub">Untuk cek wiring dan kalibrasi</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Sensor</th><th>Pin</th><th class="r">ADC / mentah</th><th class="r">Tegangan</th><th class="r">Nilai</th></tr></thead>
+        <tbody id="rawBody"></tbody>
+      </table></div>
+      <div class="row" style="margin-top:14px">
+        <div class="field"><label for="tOff">Offset suhu (°C)</label><input class="input" id="tOff" value="0.0"></div>
+        <div class="field"><label for="doCal">Kalibrasi DO, udara jenuh (mV)</label><input class="input" id="doCal" value="1600"></div>
+        <button class="btn ghost" aria-disabled="true">Simpan</button>
+      </div>
+      <p class="note">ADC dan tegangan mentah belum dikirim ESP32; hanya nilai terkalibrasi yang tersedia.</p>
+    </div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="panel">
+      <h2>Tes aktuator</h2>
+      <p class="sub">Nyalakan tiap aktuator 5 detik untuk memastikan wiring benar. Hanya bisa di mode manual.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Aktuator</th><th>Pin</th><th>Penggerak</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>Aerator</td><td>GPIO25</td><td>MOSFET (PWM)</td><td class="r"><button class="btn ghost test-act">Tes 5 detik</button></td></tr>
+          <tr><td>Heater</td><td>GPIO26</td><td>Relay 1</td><td class="r"><button class="btn ghost test-act">Tes 5 detik</button></td></tr>
+          <tr><td>Pompa buang</td><td>GPIO27</td><td>Relay 2</td><td class="r"><button class="btn ghost test-act">Tes 5 detik</button></td></tr>
+          <tr><td>Pompa isi</td><td>GPIO14</td><td>Relay 3</td><td class="r"><button class="btn ghost test-act">Tes 5 detik</button></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="panel">
+      <h2>ESP32</h2>
+      <dl class="kv" style="margin-top:10px">
+        <dt>ID perangkat</dt><dd id="espId">—</dd>
+        <dt>Status</dt><dd id="espSt">—</dd>
+        <dt>Alamat IP</dt><dd class="num" id="espIp">—</dd>
+        <dt>Sinyal WiFi</dt><dd class="num" id="devRssi2">—</dd>
+        <dt>Memori bebas</dt><dd class="num" id="espHeap">—</dd>
+        <dt>Waktu nyala</dt><dd class="num" id="espUp">—</dd>
+        <dt>Firmware</dt><dd id="espFw">—</dd>
+        <dt>Interval kirim</dt><dd>2 detik</dd>
+      </dl>
+      <div class="row" style="margin-top:16px">
+        <button class="btn ghost" aria-disabled="true" title="Belum tersedia">Unggah firmware (OTA)</button>
+        <button class="btn ghost" id="rebootBtn">Mulai ulang ESP32</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LOG ================= -->
+<section class="page" id="page-log" aria-labelledby="t-log">
+  <div class="topbar"><div><h1 id="t-log">Log aktivitas</h1><p>Siapa mengubah apa, dan kejadian dari perangkat</p></div></div>
+  <div class="panel"><div class="table-wrap"><table>
+    <thead><tr><th>Waktu</th><th>Sumber</th><th>Kejadian</th><th>Detail</th></tr></thead>
+    <tbody id="logBody"></tbody>
+  </table></div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" id="logMore">Muat lebih lama</button></div></div>
+</section>
+
+<!-- ================= PENGATURAN ================= -->
+<section class="page" id="page-pengaturan" aria-labelledby="t-pengaturan">
+  <div class="topbar"><div><h1 id="t-pengaturan">Pengaturan</h1><p>Batas status, koneksi, dan notifikasi</p></div></div>
+  <div class="panel">
+    <h2>Batas status</h2>
+    <p class="sub">Menentukan warna aman, waspada, dan bahaya di semua halaman. Batas aman diubah di halaman Kontrol.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Parameter</th><th>Aman</th><th>Waspada</th><th>Bahaya</th></tr></thead>
+      <tbody id="thBody"></tbody>
+    </table></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="panel">
+      <h2>Koneksi MQTT</h2>
+      <dl class="kv" style="margin-top:10px">
+        <dt>Broker</dt><dd>Mosquitto</dd>
+        <dt>Server ke broker</dt><dd id="mqttSt">—</dd>
+        <dt>Database</dt><dd id="dbSt">—</dd>
+        <dt>Topik dasar</dt><dd id="topicBase">kolam/01/#</dd>
+        <dt>QoS data / perintah</dt><dd>0 / 1</dd>
+        <dt>Data realtime ke panel</dt><dd>Server-Sent Events</dd>
+      </dl>
+    </div>
+    <div class="panel">
+      <h2>Notifikasi Telegram</h2>
+      <p class="sub">Kirim pesan saat parameter masuk bahaya atau ESP32 terputus</p>
+      <p class="note warn">Belum tersedia: backend belum mengirim notifikasi Telegram.</p>
+      <div class="override" style="border-top:0"><span>Parameter bahaya</span><label class="switch"><input type="checkbox" disabled aria-label="Notifikasi parameter bahaya"><span></span></label></div>
+      <div class="override"><span>ESP32 terputus lebih dari 1 menit</span><label class="switch"><input type="checkbox" disabled aria-label="Notifikasi ESP32 terputus"><span></span></label></div>
+      <div class="override"><span>Ringkasan harian pukul 07.00</span><label class="switch"><input type="checkbox" disabled aria-label="Ringkasan harian"><span></span></label></div>
+      <div class="field" style="margin-top:10px"><label for="chatId">Chat ID</label><input class="input" id="chatId" value="" disabled></div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+<div class="login" id="login" hidden>
+  <form class="panel" id="loginForm">
+    <h2>Masuk ke Panel Kolam Nila</h2>
+    <p class="sub">Gunakan akun admin dari server</p>
+    <div class="field"><label for="lu">Username</label><input class="input" id="lu" autocomplete="username" required></div>
+    <div class="field" style="margin-top:10px"><label for="lpw">Password</label><input class="input" id="lpw" type="password" autocomplete="current-password" required></div>
+    <p class="note warn" id="loginErr" hidden></p>
+    <div class="row" style="margin-top:16px"><button class="btn" type="submit">Masuk</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

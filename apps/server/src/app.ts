@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { Readable } from 'node:stream';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
@@ -30,7 +32,8 @@ declare module '@fastify/jwt' {
   }
 }
 
-const PUBLIC = new Set(['/api/health', '/api/auth/login']);
+const PUBLIC = new Set(['/api/health', '/api/auth/login', '/api/auth/logout']);
+const PUBLIC_DIR = path.resolve(import.meta.dirname, '../public');
 const INTERVAL_MS = { '1m': 60_000, '5m': 300_000, '1h': 3_600_000 } as const;
 
 const DeviceParams = z.object({ id: z.string() });
@@ -97,6 +100,17 @@ export async function buildApp() {
     await logActivity('user', 'login', `${user.username} login`, { actor: user.username });
     return { data: { token, username: user.username } };
   });
+
+  app.post('/api/auth/logout', async (_req, reply) => {
+    reply.clearCookie('token', { path: '/' });
+    return { data: { ok: true } };
+  });
+
+  app.get('/api/auth/me', async (req) => ({ data: { username: req.user.sub } }));
+
+  // ---------- Web panel (file statis, same origin supaya cookie login ikut terkirim) ----------
+  app.get('/', async (_req, reply) => reply.type('text/html; charset=utf-8').send(await readFile(path.join(PUBLIC_DIR, 'index.html'))));
+  app.get('/app.js', async (_req, reply) => reply.type('text/javascript; charset=utf-8').send(await readFile(path.join(PUBLIC_DIR, 'app.js'))));
 
   // ---------- Ringkasan & realtime ----------
   app.get('/api/devices/:id/latest', async (req) => {
