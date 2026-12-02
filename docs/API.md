@@ -126,7 +126,7 @@ Perhitungan dari pesan `sensor`: `sent` = Σ(seq terbesar − seq pertama + 1) p
 
 ### `PUT /mqtt/config`
 Body `{ url, clientId, username?, password?, clearPassword?, espHost? }`. `password` kosong = pakai yang lama.
-Disimpan di tabel `AppSetting` (menimpa nilai `.env`), server memutus koneksi lama lalu menyambung ulang dan menunggu maks. 6 detik.
+Disimpan di tabel `AppSetting` (menimpa nilai `.env`), server memutus koneksi lama lalu menyambung ulang dan menunggu maks. 15 detik.
 Respons menambahkan `connected` dan `error`. `espHost` hanya dipakai untuk dokumentasi ESP32 di panel.
 
 ## Lain-lain

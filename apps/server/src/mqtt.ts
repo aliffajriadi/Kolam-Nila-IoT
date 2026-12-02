@@ -56,7 +56,7 @@ function connect() {
     password: config.password || undefined,
     clean: false,
     reconnectPeriod: 2000,
-    connectTimeout: 5000,
+    connectTimeout: 10_000, // broker remote bisa lambat membalas CONNACK
   });
   client = c;
   let wasConnected = false;
@@ -81,7 +81,7 @@ function connect() {
   return c;
 }
 
-/** Simpan konfigurasi baru, putus koneksi lama, sambung ulang, tunggu hasilnya maks. 6 detik. */
+/** Simpan konfigurasi baru, putus koneksi lama, sambung ulang, tunggu hasilnya maks. 15 detik. */
 export async function applyMqttConfig(next: MqttConfig) {
   await prisma.appSetting.upsert({
     where: { key: 'mqtt' },
@@ -98,9 +98,15 @@ export async function applyMqttConfig(next: MqttConfig) {
       c.off('error', onError);
       resolve(r);
     };
+    let lastError: string | null = null;
     const onConnect = () => done({ connected: true, error: null });
-    const onError = (err: Error) => done({ connected: false, error: err.message });
-    const timer = setTimeout(() => done({ connected: c.connected, error: c.connected ? null : 'Tidak ada respon dari broker (timeout)' }), 6000);
+    // Error jaringan (mis. connack timeout) dibiarkan: mqtt.js mencoba lagi tiap 2 detik.
+    // Ditolak broker (user/password/ACL salah) langsung dilaporkan karena mencoba lagi percuma.
+    const onError = (err: Error) => {
+      lastError = err.message;
+      if (/authori|password|identifier/i.test(err.message)) done({ connected: false, error: err.message });
+    };
+    const timer = setTimeout(() => done({ connected: c.connected, error: c.connected ? null : (lastError ?? 'Tidak ada respon dari broker (timeout)') }), 15_000);
     c.on('connect', onConnect);
     c.on('error', onError);
   });
